@@ -1,3 +1,0 @@
-# PSM Certificate Override Settings file
-# This is a generated file!  Do not edit.
-localhost:6689:	OID.2.16.840.1.101.3.4.2.1	92:BB:34:40:8A:E5:50:4C:18:7D:EC:9D:96:12:DB:AF:7F:CE:0D:FE:07:9C:51:D6:E7:B2:18:22:D7:3F:4A:88	

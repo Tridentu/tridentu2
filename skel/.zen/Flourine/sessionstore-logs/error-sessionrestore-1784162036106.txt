@@ -1,0 +1,1 @@
+1784162045464	SessionStore	ERROR	NotReadableError when reading session file: recovery: NotReadableError: Could not read `/home/tridentulive/.zen/tMh0ohK5.Profile 1/sessionstore-backups/recovery.jsonlz4': could not decompress file: buffer is too small (NS_ERROR_FILE_CORRUPTED) No traceback available

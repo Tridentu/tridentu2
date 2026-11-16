@@ -1,0 +1,7 @@
+[TabBox]
+LayoutName=coverswitch2
+
+[org.kde.kdecoration2]
+NoPlugin=false
+library=breezeenhanced
+theme=BreezeEnhanced

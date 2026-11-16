@@ -1,0 +1,8 @@
+module org.fileshelf.private
+linktarget fileshelfplugin
+optional plugin fileshelfplugin
+classname FileShelfPlugin
+typeinfo fileshelfplugin.qmltypes
+depends QtQuick
+prefer :/qt/qml/org/fileshelf/private/
+

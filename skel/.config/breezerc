@@ -1,0 +1,9 @@
+[Common]
+OutlineEnabled=false
+OutlineIntensity=OutlineOff
+RoundedCorners=false
+ShadowColor=46,52,64
+
+[Windeco]
+BackgroundGradientIntensity=38
+TitleBarFont=Cabin,12,-1,5,600,0,0,0,0,0,0,0,0,0,0,1,,0,0

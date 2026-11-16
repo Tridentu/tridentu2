@@ -1,0 +1,10 @@
+[activities]
+73f46338-1c7a-45b1-b72f-04c8f316e1d5=Dashboard
+e23ac593-ec33-4d26-8fd7-22c8312cd374=Home
+
+[activities-descriptions]
+e23ac593-ec33-4d26-8fd7-22c8312cd374=Main activity
+
+[activities-icons]
+73f46338-1c7a-45b1-b72f-04c8f316e1d5=xfdashboard
+e23ac593-ec33-4d26-8fd7-22c8312cd374=home

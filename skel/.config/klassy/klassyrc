@@ -1,0 +1,10 @@
+[Global]
+RefreshedConfig=6.5.3
+
+[Style]
+ScrollBarSeparator=true
+SidePanelDrawFrame=true
+TabBarDrawCenteredTabs=true
+
+[Windeco]
+ButtonIconStyle=StyleSuessigKite

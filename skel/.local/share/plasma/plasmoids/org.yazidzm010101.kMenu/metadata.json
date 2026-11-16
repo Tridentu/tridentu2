@@ -1,0 +1,25 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "51n7"
+      },
+      {
+        "Name": "yazidzm010101"
+      }
+    ],
+    "Category": "Application Launchers",
+    "Description": "A plasmoid (desktop widget) that provides a system menu with essential options, not unlike the apple menu found in MacOS.",
+    "Icon": "start-here-kde",
+    "Id": "org.yazidzm010101.kMenu",
+    "License": "GPL-2.0+",
+    "Name": "kMenuInfo",
+    "ServiceTypes": [
+      "Plasma/Applet"
+    ],
+    "Version": "1.0",
+    "Website": "https://gitlab.com/yazidzm010101/k-menu-info"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Exec=/home/tridentulive/Macros/play_login_sound.sh
+Icon=application-x-shellscript
+Name=play_login_sound.sh
+Type=Application
+X-KDE-AutostartScript=true

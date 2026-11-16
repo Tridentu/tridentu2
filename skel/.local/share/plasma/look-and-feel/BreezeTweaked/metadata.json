@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "tridentugroup@gmail.com",
+                "Name": "Tridentu Group"
+            }
+        ],
+        "Description": "A theme based on Breeze, but with a few modifications.",
+        "Id": "BreezeTweaked",
+        "License": "GPLv2",
+        "Name": "Breeze Tweaked",
+        "Website": "https://tridentu.github.io"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;",
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-MainScript": "default"
+}

@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Darrell Dwayne van den Bos",
+                "Email": "darrelldwaynevdbos@gmail.com"
+            }
+        ],
+        "Category": "File System",
+        "Description": "A scratch shelf for files: drop or paste, then send to KDE Connect or Taildrop",
+        "Icon": "folder-temp",
+        "Id": "nl.decodeerheer.fileshelf",
+        "License": "GPL-2.0-or-later",
+        "Name": "File Shelf",
+        "Version": "0.2.0",
+        "Website": ""
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

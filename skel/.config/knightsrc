@@ -1,0 +1,17 @@
+[KgDifficulty]
+Level=Medium
+
+[KgTheme]
+Theme=themes/default.desktop
+
+[Preferences]
+animateBoard=true
+animationSpeed=Normal
+borderDisplayType=Border
+
+[Protocols]
+color=White
+player1Program=GNU Chess
+player1Protocol=XBoard
+player2Program=GNU Chess
+player2Protocol=XBoard

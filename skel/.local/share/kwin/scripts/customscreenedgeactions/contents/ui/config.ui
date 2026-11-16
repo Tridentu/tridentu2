@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+  <class>customscreenedgeactions_config</class>
+  <widget class="QWidget" name="customscreenedgeactions_config">
+    <layout class="QFormLayout" name="formLayout">
+      <item row="0" column="0" colspan="2">
+        <widget class="QLabel">
+          <property name="text">
+            <string>Enter your chosen &lt;b&gt;Global Shortcut&lt;/b&gt; action and assign it to the desired &lt;b&gt;edge/corner&lt;/b&gt;.</string>
+          </property>
+          <property name="wordWrap"><bool>true</bool></property>
+          <property name="alignment"><set>Qt::AlignHCenter</set></property>
+        </widget>
+      </item>
+
+      <!-- Top -->
+      <item row="2" column="0"><widget class="QLabel"><property name="text"><string>Top Edge:</string></property></widget></item>
+      <item row="2" column="1"><layout class="QHBoxLayout">
+          <item><widget class="KLineEdit" name="kcfg_topComponent">
+              <property name="placeholderText"><string>Component</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+          <item><widget class="KLineEdit" name="kcfg_topAction">
+              <property name="placeholderText"><string>Action</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+        </layout></item>
+
+      <!-- Bottom -->
+      <item row="3" column="0"><widget class="QLabel"><property name="text"><string>Bottom Edge:</string></property></widget></item>
+      <item row="3" column="1"><layout class="QHBoxLayout">
+          <item><widget class="KLineEdit" name="kcfg_bottomComponent">
+              <property name="placeholderText"><string>Component</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+          <item><widget class="KLineEdit" name="kcfg_bottomAction">
+              <property name="placeholderText"><string>Action</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+        </layout></item>
+
+      <!-- Left -->
+      <item row="4" column="0"><widget class="QLabel"><property name="text"><string>Left Edge:</string></property></widget></item>
+      <item row="4" column="1"><layout class="QHBoxLayout">
+          <item><widget class="KLineEdit" name="kcfg_leftComponent">
+              <property name="placeholderText"><string>Component</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+          <item><widget class="KLineEdit" name="kcfg_leftAction">
+              <property name="placeholderText"><string>Action</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+        </layout></item>
+
+      <!-- Right -->
+      <item row="5" column="0"><widget class="QLabel"><property name="text"><string>Right Edge:</string></property></widget></item>
+      <item row="5" column="1"><layout class="QHBoxLayout">
+          <item><widget class="KLineEdit" name="kcfg_rightComponent">
+              <property name="placeholderText"><string>Component</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+          <item><widget class="KLineEdit" name="kcfg_rightAction">
+              <property name="placeholderText"><string>Action</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+        </layout></item>
+
+      <!-- Top-Left -->
+      <item row="6" column="0"><widget class="QLabel"><property name="text"><string>Top-Left Corner:</string></property></widget></item>
+      <item row="6" column="1"><layout class="QHBoxLayout">
+          <item><widget class="KLineEdit" name="kcfg_topLeftComponent">
+              <property name="placeholderText"><string>Component</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+          <item><widget class="KLineEdit" name="kcfg_topLeftAction">
+              <property name="placeholderText"><string>Action</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+        </layout></item>
+
+      <!-- Top-Right -->
+      <item row="7" column="0"><widget class="QLabel"><property name="text"><string>Top-Right Corner:</string></property></widget></item>
+      <item row="7" column="1"><layout class="QHBoxLayout">
+          <item><widget class="KLineEdit" name="kcfg_topRightComponent">
+              <property name="placeholderText"><string>Component</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+          <item><widget class="KLineEdit" name="kcfg_topRightAction">
+              <property name="placeholderText"><string>Action</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+        </layout></item>
+
+      <!-- Bottom-Left -->
+      <item row="8" column="0"><widget class="QLabel"><property name="text"><string>Bottom-Left Corner:</string></property></widget></item>
+      <item row="8" column="1"><layout class="QHBoxLayout">
+          <item><widget class="KLineEdit" name="kcfg_bottomLeftComponent">
+              <property name="placeholderText"><string>Component</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+          <item><widget class="KLineEdit" name="kcfg_bottomLeftAction">
+              <property name="placeholderText"><string>Action</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+        </layout></item>
+
+      <!-- Bottom-Right -->
+      <item row="9" column="0"><widget class="QLabel"><property name="text"><string>Bottom-Right Corner:</string></property></widget></item>
+      <item row="9" column="1"><layout class="QHBoxLayout">
+          <item><widget class="KLineEdit" name="kcfg_bottomRightComponent">
+              <property name="placeholderText"><string>Component</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+          <item><widget class="KLineEdit" name="kcfg_bottomRightAction">
+              <property name="placeholderText"><string>Action</string></property>
+              <property name="toolTip"><string>Use helper script &lt;tt&gt;generate_actions_list.sh&lt;/tt&gt; to list available components and actions.</string></property>
+            </widget></item>
+        </layout></item>
+
+      <!-- Debug logging -->
+      <item row="10" column="0" colspan="2">
+        <widget class="QCheckBox" name="kcfg_debugLogging">
+          <property name="text">
+            <string>Enable debug logging</string>
+          </property>
+          <property name="toolTip">
+            <string>Enables extra log info into KWin logs. Requires script reload (kwin --reconfigure).</string>
+          </property>
+        </widget>
+      </item>
+
+      <!-- Warning message -->
+      <item row="11" column="0" colspan="2">
+        <widget class="KMessageWidget" name="reloadWarning">
+          <property name="text">
+            <string>⚠ Changes require script reload to take effect (disable/re-enable in KWin settings).</string>
+          </property>
+          <property name="messageType">
+            <enum>KMessageWidget::Warning</enum>
+          </property>
+          <property name="wordWrap"><bool>true</bool></property>
+          <property name="closeButtonVisible"><bool>false</bool></property>
+          <property name="toolTip">
+            <string>Toggle script ON/OFF in KWin settings or run kwin --reconfigure.</string>
+          </property>
+        </widget>
+      </item>
+
+    </layout>
+  </widget>
+
+  <customwidgets>
+    <customwidget>
+      <class>KLineEdit</class>
+      <extends>QLineEdit</extends>
+      <header>klineedit.h</header>
+    </customwidget>
+    <customwidget>
+      <class>KMessageWidget</class>
+      <extends>QFrame</extends>
+      <header>kmessagewidget.h</header>
+    </customwidget>
+  </customwidgets>
+  <resources/>
+  <connections/>
+</ui>

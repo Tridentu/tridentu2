@@ -1,0 +1,27 @@
+[Completion]
+List=KDE Documentation
+Mode=5
+
+[Dictionary 0]
+Filename=wordcompletion1.dict
+Language=en_US
+Name=KDE Documentation
+
+[General Options]
+Show Menubar=true
+Show Phrasebook Bar=true
+Show Statusbar=true
+Show speak button=true
+
+[Preferences]
+AutomaticSpeak=No
+
+[TTS System]
+Command[$e]=/bin/spd-say
+StdIn=true
+command=spd-say "%t"
+encoding=0
+lookForService=false
+ttsEngine=speechd
+ttsVoice=English (America)+male1
+useQtSpeech=true

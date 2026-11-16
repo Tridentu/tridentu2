@@ -1,0 +1,22 @@
+{
+    "servers": {
+        "typst": {
+            "command": ["tinymist"],
+            "root": ".",
+            "highlightingModeRegex": "^Typst$"
+        },
+        "rust": {
+            "command": ["/opt/rustc/bin/rust-analyzer"],
+            "rootIndicationFileNames": ["Cargo.toml"]
+        },
+        "html": {
+            "command": ["superhtml", "lsp"],
+            "highlightingModeRegex": "^HTML$"
+        },
+        "css": {
+            "command": ["css-variable-lsp"],
+            "url": "https://github.com/lmn451/css-lsp-rust",
+            "highlightingModeRegex": "^CSS$"
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "tridentugroup@gmail.com",
+                "Name": "Tridentu Group"
+            }
+        ],
+        "Description": "A theme made for Tridentu 2 based on Windows 10 & 11.",
+        "Id": "Convo",
+        "License": "GPLv3",
+        "Name": "Convo",
+        "Website": "https://tridentu.github.io"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;",
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-MainScript": "default"
+}

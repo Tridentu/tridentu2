@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "tridentugroup@gmail.com",
+                "Name": "Tridentu Group",
+            }
+        ],
+        "Id": "CPUCity",
+        "License": "CC-BY-SA-4.0",
+        "Name": "CPU City",
+    }
+}

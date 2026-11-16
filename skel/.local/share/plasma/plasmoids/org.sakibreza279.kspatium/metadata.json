@@ -1,0 +1,38 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "sakibreza279@gmail.com",
+                "Name": "Sakib Reza"
+            }
+        ],
+        "Category": "Windows and Tasks",
+        "Description": "Minimalist virtual desktops switcher for Plasma 6",
+        "EnabledByDefault": true,
+        "Icon": "preferences-desktop-virtual",
+        "Id": "org.sakibreza279.kspatium",
+        "License": "GPL-3.0+",
+        "Name": "Kspatium",
+        "ServiceTypes": [
+            "Plasma/Applet"
+        ],
+        "Version": "3.0",
+        "Website": "https://github.com/sakibreza229/kspatium"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.virtualdesktops"
+    ],
+    "X-Plasma-HasConfigurationInterface": true,
+    "X-Plasma-RootItem": "main.qml",
+    "Keywords": [
+        "pager",
+        "workspace",
+        "switcher",
+        "desktop",
+        "kspatium",
+        "spaces",
+        "minimal"
+    ]
+}

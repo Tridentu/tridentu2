@@ -1,0 +1,17 @@
+{
+  "KPlugin": {
+    "Id": "customscreenedgeactions",
+    "Name": "Custom Screen Edge/Corner Actions",
+    "Description": "Assign global shortcut actions to screen edges.",
+    "Icon": "preferences-desktop-gestures-screenedges",
+    "Version": "21.2-lazy-auto-reconfigure",
+    "License": "AGPLv3",
+    "Authors": [{ "Name": "User" }],
+    "Website": "https://gitlab.com/your-repo-url",
+    "ServiceTypes": [ "KWin/Script" ]
+  },
+  "X-Plasma-API": "javascript",
+  "KPackageStructure": "KWin/Script",
+  "X-KDE-ConfigModule": "kwin/effects/configs/kcm_kwin4_genericscripted",
+  "X-KWin-Border-Activate": true
+}

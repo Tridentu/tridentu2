@@ -1,0 +1,156 @@
+[Aliases]
+AliasList=sysinfo /exec sysinfo,bug /exec bug,cmd /exec cmd,gauge /exec gauge,sayclip /exec sayclip,tinyurl /exec tinyurl,uptime /exec uptime,media /exec media,audio /exec media audio,video /exec media video,fortune /exec fortune
+
+[Appearance]
+BacklogLines=11
+CustomListFont=true
+CustomTabFont=true
+CustomTextFont=true
+ListFont=Cabin,9,-1,5,500,0,0,0,0,0,0,0,0,0,0,1,Medium,0,0
+TabFont=Cabin,9,-1,5,600,0,0,0,0,0,0,0,0,0,0,1,SemiBold,0,0
+TextFont=Cabin,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
+UseBoldNicks=true
+
+[Autoreplace List]
+Direction0=o
+Direction1=o
+Pattern0=\\[\\[([^\\s]+)\\]\\]#
+Pattern1=(BUG:|bug:)([0-9]+)#
+Regex0=1
+Regex1=1
+Replace0=http://en.wikipedia.org/wiki/Special:Search?go=Go&search=%1#
+Replace1=https://bugs.kde.org/show_bug.cgi?id=%2#
+
+[Button List]
+Button0=Op,/OP %u%n
+Button1=DeOp,/DEOP %u%n
+Button2=WhoIs,/WHOIS %s,%%u%n
+Button3=Version,/CTCP %s,%%u VERSION%n
+Button4=Kick,/KICK %u%n
+Button5=Ban,/BAN %u%n
+Button6=Part,/PART %c Leaving...%n
+Button7=Quit,/QUIT Leaving...%n
+
+[Channel 0]
+Name=#konversation
+Password=
+
+[Channel 1]
+EnableNotifications=true
+Name=#konversation
+Password=
+
+[DCC Settings]
+CreateFolder=true
+IPv4FallbackIface=0
+PanelSplitter=AAAA/wAAAAEAAAACAAAAXQAAAN8B/////wEAAAACAA==
+
+[General Options]
+ShowTrayIcon=true
+TrayNotify=true
+
+[Identity 0]
+AuthType=saslplain
+AutomaticAway=false
+AutomaticUnaway=false
+AwayInactivity=10
+AwayMessage=
+AwayNick=
+AwayReason=Gone away for now
+Bot=nickserv
+Codec=UTF-8
+Ident=tridentulive
+InsertRememberLineOnAway=false
+KickReason=User terminated!
+Name=Default Identity
+Nicknames=tridentulive,tridentulive_,tridentulive__
+NickservCommand=identify
+PartReason=Konversation terminated!
+Password=
+PemClientCertFile=
+PreShellCommand=
+QuitReason=Konversation terminated!
+Realname=Live User
+ReturnMessage=
+SaslAccount=
+ShowAwayMessage=false
+
+[LauncherEntry]
+LauncherEntryCountUseMsgs=true
+LauncherEntryCountUseSystem=true
+
+[Notification Messages]
+ChannelListNoServerSelected=1
+ChannelListWarning=1
+ClearLogfileQuestion=1
+CloseQueryAfterIgnore=1
+HideMenuBarWarning=1
+HideOnCloseInfo=1
+IgnoreNick=1
+Invitation=0
+QuitChannelTab=1
+QuitDCCChatTab=1
+QuitQueryTab=1
+QuitServerTab=1
+QuitWithActiveDccTransfers=1
+ReconnectWithDifferentServer=1
+ReuseExistingConnection=1
+SaveLogfileNote=1
+UnignoreNick=1
+WarnEncodingConflict=1
+systemtrayquitKonversation=1
+
+[OSD]
+OSDBackgroundColor=76,86,106
+OSDDrawShadow=true
+OSDFont=Cabin,12,-1,5,500,0,0,0,0,0,0,0,0,0,0,1,Medium,0,0
+OSDTextColor=236,239,244
+OSDUseCustomColors=true
+ShowOwnNick=true
+UseOSD=true
+
+[Server 0]
+BypassProxy=false
+Password=
+Port=6697
+SSLEnabled=true
+Server=irc.libera.chat
+
+[Server 1]
+BypassProxy=false
+Password=
+Port=6689
+SSLEnabled=false
+Server=localhost
+
+[ServerGroup 0]
+AutoConnect=false
+AutoJoinChannels=Channel 0
+ChannelHistory=Channel 1
+ConnectCommands=
+EnableNotifications=true
+Expanded=true
+Identity=Default Identity
+Name=libera
+NotifyList=
+ServerList=Server 0
+
+[ServerGroup 1]
+AutoConnect=true
+AutoJoinChannels=
+ChannelHistory=
+ConnectCommands=
+EnableNotifications=false
+Expanded=false
+Identity=Default Identity
+Name=ZNC
+NotifyList=
+ServerList=Server 1
+
+[ServerListDialog]
+ServerListHeaderState=\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\xf4\x00\x00\x00\x03\x00\x01\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xc8\xff\xff\xff\xff\x00\x00\x00\x81\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00d\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\xc8\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\xc8\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x03\xe8\x01\x00\x00\x00\xc8\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01
+Size=533,274
+
+[Web Browser Settings]
+UseCustomBrowser=true
+WebBrowserCmd=zen '%u'

@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "",
+                "Name": "Nojus Er(ZZZ)"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Displays battery level and connection status of supported wireless headsets.",
+        "Icon": "audio-headset",
+        "Id": "lt.nojus.gproxbattery",
+        "License": "GPL-3.0-or-later",
+        "Name": "Plasma headset widget",
+        "Version": "0.1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

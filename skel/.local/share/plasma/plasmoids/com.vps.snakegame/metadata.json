@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "com.vps.snakegame",
+        "Name": "Snake Game",
+        "Description": "A snake game extensions inspired by nothing os snake game widget.",
+        "Icon": "/icon.png",
+        "Authors": [
+            {
+                "Name": "vps",
+                "Email": ""
+            }
+        ],
+        "Version": "1.0",
+        "Website": "",
+        "License": "GPL-2.0+",
+        "Category": "Game"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,25 @@
+{
+    "KPlugin": {
+        "Name": "Temporary Virtual Desktops",
+        "Description": "Automatically purges empty virtual desktops",
+        "Icon": "preferences-desktop-virtual",
+
+        "Authors": [
+            {
+                "Name": "Berlioz-Ubiquitus"
+            },
+            {
+                "Name": "wsdfhjxc"
+            }
+        ],
+        "Id": "temporary-virtual-desktops",
+        "Version": "0.5.1",
+        "License": "GPLv3",
+        "EnabledByDefault": false
+    },
+    "X-Plasma-API": "javascript",
+    "X-KDE-ConfigModule": "kwin/effects/configs/kcm_kwin4_genericscripted",
+    "X-Plasma-MainScript": "code/main.js",
+    "KPackageStructure": "KWin/Script"
+}
+

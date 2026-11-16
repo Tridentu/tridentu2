@@ -1,0 +1,12 @@
+[Unit]
+Description=CDEmu Daemon (User Session)
+After=dbus.socket
+
+[Service]
+Type=dbus
+BusName=net.sf.cdemu.CDEmuDaemon
+ExecStart=/usr/bin/cdemu-daemon --audio-driver=pulse
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

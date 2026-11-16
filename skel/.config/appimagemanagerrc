@@ -1,0 +1,12 @@
+[DashboardWindow]
+position=0,0
+size=1890,1006
+
+[General]
+firstRun=true
+
+[Security]
+verifySignatures=true
+
+[Updates]
+updateFrequency=2

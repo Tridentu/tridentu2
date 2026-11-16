@@ -1,0 +1,2234 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQml
+import QtCore
+
+import org.kde.kquickcontrolsaddons as KQCA
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.ksvg as KSvg
+import org.kde.plasma.components as PlasmaComponents
+import org.kde.plasma.components 3.0 as PC3
+import org.kde.plasma.extras as PlasmaExtras
+import org.kde.kirigami as Kirigami
+
+import "../assets/emoji-list.js" as EmojiList
+
+Item {
+    id: fullRoot
+
+    // =========================================================================
+    // Properties & Configuration
+    // =========================================================================
+
+    // Layout
+    implicitHeight: Math.max(Kirigami.Units.gridUnit * 24, minimumRequiredHeight)
+
+    // State
+    property var plasmoidItem: null
+    property bool sidebarExpanded: false
+    property bool isAnyCategoryDragging: false
+    property var selectedEmojis: []
+    property var selectedEmojiSet: ({})
+    property bool ctrlDragSelectActive: false
+
+    // Search & Feedback
+    property string hoveredEmojiName: ""
+    property int keyboardPressedIndex: -1
+    property string defaultPastePlaceholder: i18n("Paste emojis…")
+    property string searchPlaceholderText: i18n("Search emojis…")
+    property bool searchPlaceholderMessageActive: false
+
+    // Grid Configuration
+    property int internalGridSize: {
+        var configValue = plasmoid.configuration.GridSize
+        if (configValue === undefined || configValue === null) {
+            return 44
+        }
+        return configValue
+    }
+
+    // EmojiView Integration Properties
+    property alias emojiGridView: emojiGridView
+    property var emojiExternalScrollBar: null
+    property string emojiHoveredEmojiKey: ""
+    property string emojiLastHoveredEmojiKey: ""
+    property bool emojiKeyboardNavigationEnabled: plasmoid.configuration.KeyboardNavigation
+    property Item emojiTabNextTarget: searchField
+    property Item emojiTabPreviousTarget: categoryListView.count > 0 ? (categoryListView.itemAtIndex(categoryListView.count - 1) ? categoryListView.itemAtIndex(categoryListView.count - 1) : sidebarToggleButton) : sidebarToggleButton
+
+    // Height Calculation Properties
+    property int categoryHeight: 32
+    property int categorySpacing: 2
+    property int pinButtonHeight: 32
+    property int settingsButtonHeight: 32
+    property int toggleButtonHeight: 32
+    property int separatorHeight: 1
+    property int fallbackTopSectionHeight: 76
+    property int fallbackPreviewHeight: 76
+    property int minimumRequiredHeight: {
+        var categoryCount = categoryModel ? categoryModel.count : 0
+        var fallbackCategories = 0
+        if (categoryCount > 0) {
+            fallbackCategories = (categoryCount * categoryHeight) + Math.max(0, categoryCount - 1) * categorySpacing
+        }
+
+        var topBlock = topSection ? (topSection.implicitHeight + 16) : fallbackTopSectionHeight
+        var bottomBlock = previewBar ? previewBar.Layout.preferredHeight : fallbackPreviewHeight
+        var sidebarButtons = (pinButton ? pinButton.implicitHeight : pinButtonHeight) +
+        (settingsButtonInSidebar ? settingsButtonInSidebar.implicitHeight : settingsButtonHeight) +
+        (sidebarToggleButton ? sidebarToggleButton.implicitHeight : toggleButtonHeight)
+        var categoriesBlock = categoryListView ? categoryListView.contentHeight : fallbackCategories
+
+        return topBlock + separatorHeight + sidebarButtons + categoriesBlock + separatorHeight + bottomBlock
+    }
+
+    // ── Constants ────────────────────────────────────────────────────────────
+    // Category keys used throughout filter logic and UI comparisons.
+    // Change once here if the category identifiers ever need to be renamed.
+    readonly property string catAll:       "All"
+    readonly property string catFavorites: "Favorites"
+    readonly property string catRecent:    "Recent"
+
+    // Font sizes for the preview bar and empty-state label.
+    readonly property int fontSizePreviewLabel:  14
+    readonly property int fontSizeEmptyLabel:    16
+
+    // Default Categories
+    property var defaultCategoryOrder: [
+        { name: catAll,       displayName: i18n("All"),       icon: "view-list-icons" },
+        { name: catFavorites, displayName: i18n("Favorites"), icon: "bookmarks-bookmarked" },
+        { name: catRecent,    displayName: i18n("Recent"),    icon: "chronometer" },
+        { name: "Smileys & Emotion", displayName: i18n("Smileys & Emotion"), icon: "smiley" },
+        { name: "People & Body",     displayName: i18n("People & Body"),     icon: "im-user" },
+        { name: "Animals & Nature",  displayName: i18n("Animals & Nature"),  icon: "animal" },
+        { name: "Food & Drink",      displayName: i18n("Food & Drink"),      icon: "food" },
+        { name: "Activities",        displayName: i18n("Activities"),        icon: "games-highscores" },
+        { name: "Travel & Places",   displayName: i18n("Travel & Places"),   icon: "globe" },
+        { name: "Objects",           displayName: i18n("Objects"),           icon: "object-group" },
+        { name: "Symbols",           displayName: i18n("Symbols"),           icon: "checkbox" },
+        { name: "Flags",             displayName: i18n("Flags"),             icon: "flag" }
+    ]
+
+    // Emoji List
+    property var emojiList: []
+    property string filter: ""
+    property var filteredEmojis: []
+    property string selectedCategory: catAll
+    property var recentEmojis: []
+    property var favoriteEmojis: []
+    
+    // Loading State
+    property bool isLoading: false
+    property int loadingProgress: 0
+    property int totalEmojisToLoad: 0
+    property var pendingEmojis: []
+    property int chunkSize: 100
+    
+    // Temporary storage for the loading process
+    property var loadingBuffer: []
+
+    // Grid State
+    property bool gridIsMouseOver: false
+
+    // Grid Keyboard State
+    property bool gridKeyboardActionPressed: false
+    property bool gridExternalKeyboardActionPressed: false
+
+    // Button State
+    property bool pinButtonKeyboardPressed: false
+    property bool settingsButtonKeyboardPressed: false
+    property bool sidebarButtonKeyboardPressed: false
+
+    // Category Drag State
+    property int draggedCategoryIndex: -1
+
+    // =========================================================================
+    // Logic
+    // =========================================================================
+
+    Settings {
+        id: settings
+        category: "RecentEmojis"
+        property string recentEmojisJson: "[]"
+        property string favoriteEmojisJson: "[]"
+    }
+
+    Timer {
+        id: loadTimer
+        interval: 10
+        repeat: true
+        onTriggered: processNextChunk()
+    }
+
+    function processNextChunk() {
+        const limit = Math.min(loadingProgress + chunkSize, totalEmojisToLoad)
+        const entries = emojiList
+        let currentEntries = []
+        let processedCount = 0
+        const sourceData = pendingEmojis
+        
+        while (loadingProgress < totalEmojisToLoad && processedCount < chunkSize) {
+            const item = sourceData[loadingProgress]
+            const itemName = item.name || ""
+            const itemAliases = item.aliases || []
+            const itemTags = item.tags || []
+            const itemGroup = item.group
+
+            let searchStr = (item.emoji + " " + itemName + " " + (item.slug || "") + " " + itemGroup).toLowerCase()
+            if (itemAliases.length > 0) searchStr += " " + itemAliases.join(" ").toLowerCase()
+            if (itemTags.length > 0) searchStr += " " + itemTags.join(" ").toLowerCase()
+
+            loadingBuffer.push({
+                emoji: item.emoji,
+                name: itemName,
+                slug: itemName ? itemName.toLowerCase().replace(/[^a-z0-9]+/g, '-') : "",
+                group: itemGroup,
+                aliases: itemAliases,
+                tags: itemTags,
+                searchString: searchStr,
+                emoji_version: "",
+                unicode_version: ""
+            })
+
+            loadingProgress++
+            processedCount++
+        }
+
+        if (loadingProgress >= totalEmojisToLoad) {
+            loadTimer.stop()
+            emojiList = loadingBuffer
+            isLoading = false
+            loadingBuffer = []
+            pendingEmojis = []
+            console.log("Successfully loaded", emojiList.length, "emojis asynchronously")
+            updateFilteredEmojis()
+        }
+    }
+
+    function loadEmojis() {
+        try {
+            const rawData = EmojiList.emojiList
+            const flatList = []
+
+            isLoading = true
+            loadingProgress = 0
+            loadingBuffer = []
+            for (const category in rawData) {
+                if (!Object.prototype.hasOwnProperty.call(rawData, category)) continue
+                const emojiArray = rawData[category] || []
+                for (let i = 0; i < emojiArray.length; i++) {
+                    emojiArray[i].group = category
+                    flatList.push(emojiArray[i])
+                }
+            }
+
+            pendingEmojis = flatList
+            totalEmojisToLoad = flatList.length
+            
+            
+            loadTimer.restart()
+
+        } catch (e) {
+            console.log("Error starting emoji load:", e)
+            isLoading = false
+        }
+    }
+
+    function loadRecentEmojis() {
+        try {
+            if (settings.recentEmojisJson && settings.recentEmojisJson !== "[]") {
+                recentEmojis = JSON.parse(settings.recentEmojisJson)
+                if (recentEmojis.length > 100) {
+                    recentEmojis = recentEmojis.slice(0, 100)
+                    try {
+                        settings.recentEmojisJson = JSON.stringify(recentEmojis)
+                    } catch (e) {
+                        console.log("Failed to save trimmed recent emojis:", e)
+                    }
+                }
+            } else {
+                recentEmojis = []
+            }
+        } catch (e) {
+            console.log("Failed to load recent emojis:", e)
+            recentEmojis = []
+        }
+    }
+
+    function loadFavoriteEmojis() {
+        try {
+            if (settings.favoriteEmojisJson && settings.favoriteEmojisJson !== "[]") {
+                favoriteEmojis = JSON.parse(settings.favoriteEmojisJson)
+            }
+        } catch (e) {
+            console.log("Failed to load favorite emojis:", e)
+            favoriteEmojis = []
+        }
+    }
+
+    function addRecentEmoji(emoji) {
+        let newRecentEmojis = []
+        let found = false
+
+        for (let i = 0; i < recentEmojis.length; i++) {
+            if (!found && recentEmojis[i].emoji === emoji.emoji) {
+                found = true
+                continue
+            }
+            newRecentEmojis.push(recentEmojis[i])
+        }
+
+        newRecentEmojis.unshift(emoji)
+
+        if (newRecentEmojis.length > 100) {
+            newRecentEmojis = newRecentEmojis.slice(0, 100)
+        }
+
+        recentEmojis = newRecentEmojis
+        try {
+            settings.recentEmojisJson = JSON.stringify(recentEmojis)
+        } catch (e) {
+            console.log("Failed to save recent emojis:", e)
+        }
+    }
+
+    function toggleFavoriteEmoji(emoji) {
+        if (!emoji) return false
+        let isFavoriteNow = false
+        const index = favoriteEmojis.findIndex(e => e.emoji === emoji.emoji)
+        if (index >= 0) {
+            favoriteEmojis.splice(index, 1)
+            isFavoriteNow = false
+        } else {
+            favoriteEmojis.push(emoji)
+            isFavoriteNow = true
+        }
+        favoriteEmojis = favoriteEmojis.slice()
+        saveFavoriteEmojis()
+        updateFilteredEmojis()
+
+        const displayName = (emoji && emoji.name && emoji.name.length > 0) ? emoji.name : ""
+        const label = displayName && displayName.length > 0 ? displayName + " (" + emoji.emoji + ")" : emoji.emoji
+        showSearchTemporaryMessage(isFavoriteNow ? i18n("Favorited: %1", label) : i18n("Unfavorited: %1", label))
+
+        return isFavoriteNow
+    }
+
+    function isFavorite(emoji) {
+        const len = favoriteEmojis.length
+        for (let i = 0; i < len; i++) {
+            if (favoriteEmojis[i].emoji === emoji) {
+                return true
+            }
+        }
+        return false
+    }
+
+    function saveFavoriteEmojis() {
+        try {
+            settings.favoriteEmojisJson = JSON.stringify(favoriteEmojis)
+        } catch (e) {
+            console.log("Failed to save favorite emojis:", e)
+        }
+    }
+
+    function clearRecentEmojis() {
+        recentEmojis = []
+        try {
+            settings.recentEmojisJson = "[]"
+        } catch (e) {
+            console.log("Failed to clear recent emojis:", e)
+        }
+        updateFilteredEmojis()
+    }
+
+    function clearFavoriteEmojis() {
+        favoriteEmojis = []
+        try {
+            settings.favoriteEmojisJson = "[]"
+        } catch (e) {
+            console.log("Failed to clear favorite emojis:", e)
+        }
+        updateFilteredEmojis()
+    }
+
+    function performFilter(list, searchText) {
+        if (!searchText || searchText.trim() === "") {
+            return list
+        }
+
+        const lowerFilter = searchText.toLowerCase().trim()
+        const searchTokens = lowerFilter.split(/\s+/)
+        
+        return list.filter(e => {
+            if (!e.searchString) return false
+            for (let i = 0; i < searchTokens.length; i++) {
+                if (e.searchString.indexOf(searchTokens[i]) === -1) {
+                    return false
+                }
+            }
+            return true
+        })
+    }
+
+    function updateFilteredEmojis() {
+        if (emojiList.length === 0) {
+            filteredEmojis = [];
+            return
+        }
+
+        let result = emojiList
+
+        if (selectedCategory === catRecent) {
+            result = recentEmojis
+        } else if (selectedCategory === catFavorites) {
+            result = favoriteEmojis
+        } else if (selectedCategory !== catAll) {
+            result = emojiList.filter(e => e.group === selectedCategory)
+        }
+
+        if (filter && filter.trim() !== "") {
+            result = performFilter(result, filter)
+
+            if (result.length === 0 && selectedCategory !== catAll) {
+                const globalResult = performFilter(emojiList, filter)
+                if (globalResult.length > 0) {
+                    selectedCategory = catAll
+                    return
+                }
+            }
+        }
+        filteredEmojis = result
+    }
+
+    onFilterChanged: updateFilteredEmojis()
+    onSelectedCategoryChanged: {
+        updateFilteredEmojis()
+        if (!fullRoot.searchPlaceholderMessageActive) {
+            fullRoot.resetSearchPlaceholder()
+        }
+    }
+
+    onEmojiListChanged: {
+        if (fullRoot.selectedCategory === catAll && !fullRoot.searchPlaceholderMessageActive) {
+            fullRoot.resetSearchPlaceholder()
+        }
+    }
+
+    onFilteredEmojisChanged: {
+        if (fullRoot.filter && fullRoot.filter.length > 0 && fullRoot.filteredEmojis.length > 0) {
+            const firstItem = fullRoot.filteredEmojis[0]
+            fullRoot.emojiHoveredEmojiKey = firstItem.emoji
+            fullRoot.hoveredEmojiName = firstItem.name
+            fullRoot.emojiLastHoveredEmojiKey = firstItem.emoji
+
+            if (emojiGridView) {
+                emojiGridView.currentIndex = 0
+            }
+        }
+    }
+
+    Connections {
+        target: fullRoot.plasmoidItem
+        function onExpandedChanged() {
+            if (fullRoot.plasmoidItem && fullRoot.plasmoidItem.expanded) {
+                Qt.callLater(() => {
+                    if (searchField) {
+                        searchField.forceActiveFocus()
+                        searchField.selectAll()
+                    }
+                })
+            }
+        }
+    }
+
+    function handleEscapePressed() {
+        if (searchField.text.length > 0 || fullRoot.selectedEmojis.length > 0) {
+            searchField.text = ""
+            fullRoot.selectedEmojis = []
+            fullRoot.selectedEmojiSet = ({})
+            if (pasteField) pasteField.placeholderText = fullRoot.defaultPastePlaceholder
+            if (searchField) searchField.forceActiveFocus()
+        } else {
+            if (fullRoot.plasmoidItem) {
+                fullRoot.plasmoidItem.expanded = false
+            }
+        }
+    }
+
+    // =========================================================================
+    // Helper Functions (Navigation & Actions)
+    // =========================================================================
+
+    function emojiModelLength() {
+        return fullRoot.filteredEmojis ? fullRoot.filteredEmojis.length : 0
+    }
+
+    function emojiModelItemAt(index) {
+        if (!fullRoot.filteredEmojis || index < 0 || index >= fullRoot.filteredEmojis.length) return null
+        return fullRoot.filteredEmojis[index]
+    }
+
+    function emojiIndexForEmojiKey(key) {
+        if (!key || key.length === 0) return -1
+        const length = emojiModelLength()
+        for (let i = 0; i < length; i++) {
+            const item = emojiModelItemAt(i)
+            if (item && item.emoji === key) return i
+        }
+        return -1
+    }
+
+    function emojiEnsureKeyboardAnchorIndex() {
+        if (!emojiGridView || emojiGridView.count === 0) return -1
+        if (emojiGridView.currentIndex >= 0 && emojiGridView.currentIndex < emojiGridView.count) {
+            return emojiGridView.currentIndex
+        }
+
+        const keyCandidates = [fullRoot.emojiHoveredEmojiKey, fullRoot.emojiHoveredEmojiKey]
+        for (let i = 0; i < keyCandidates.length; i++) {
+            const candidate = keyCandidates[i]
+            const candidateIndex = emojiIndexForEmojiKey(candidate)
+            if (candidateIndex >= 0) {
+                emojiGridView.currentIndex = candidateIndex
+                emojiGridView.updateKeyboardHover()
+                return candidateIndex
+            }
+        }
+
+        emojiGridView.currentIndex = 0
+        emojiGridView.updateKeyboardHover()
+        return 0
+    }
+
+    function emojiEstimateNavigationColumns() {
+        if (!emojiGridView) return 1
+        const cellWidth = emojiGridView.cellWidth > 0 ? emojiGridView.cellWidth : fullRoot.internalGridSize
+        if (cellWidth <= 0) return 1
+        const availableWidth = emojiGridView.width > 0 ? emojiGridView.width : emojiArea.width
+        const columns = Math.floor(availableWidth / cellWidth)
+        return Math.max(1, columns)
+    }
+
+    function isEmojiSelected(emoji) {
+        // O(1) object lookup instead of O(n) array scan
+        return !!fullRoot.selectedEmojiSet[emoji]
+    }
+
+    function isEmojiKeyboardFocused(isCurrent, isActive) {
+        return isCurrent && isActive
+    }
+
+    function isEmojiKeyboardPressed(isCurrent) {
+        return isCurrent && (fullRoot.gridKeyboardActionPressed || fullRoot.gridExternalKeyboardActionPressed)
+    }
+
+    // isEmojiHovered removed: mouseArea.containsMouse in each delegate covers the
+    // same condition locally without causing all visible cells to re-evaluate
+    // their bindings whenever emojiHoveredEmojiKey changes at the root level.
+
+    function isEmojiLastHovered(emoji, gridMouseOver) {
+        return fullRoot.emojiLastHoveredEmojiKey === emoji && !gridMouseOver
+    }
+
+    function isCategorySelected(name) {
+        return fullRoot.selectedCategory === name
+    }
+
+    function isCategoryDragging(index) {
+        return fullRoot.draggedCategoryIndex === index
+    }
+    
+    function shouldShowEmojiScrollBar() {
+        if (!emojiGridView) return false
+        return emojiGridView.contentHeight > emojiGridView.height + 1
+    }
+
+    function emojiManualMoveCurrentIndex(key) {
+        if (!emojiGridView || emojiGridView.count === 0) return false
+
+        let index = emojiGridView.currentIndex
+        if (index < 0) index = 0
+
+        const count = emojiGridView.count
+        const columns = emojiEstimateNavigationColumns()
+        let newIndex = index
+
+        switch (key) {
+            case Qt.Key_Left:
+                if (index > 0) newIndex = index - 1
+                else if (emojiGridView.keyNavigationWraps && count > 0) newIndex = count - 1
+                break
+            case Qt.Key_Right:
+                if (index + 1 < count) newIndex = index + 1
+                else if (emojiGridView.keyNavigationWraps && count > 0) newIndex = 0
+                break
+            case Qt.Key_Up:
+                const candidateUp = index - columns
+                if (candidateUp >= 0) {
+                    newIndex = candidateUp
+                } else if (emojiGridView.keyNavigationWraps && count > 0) {
+                    const remainder = index % columns
+                    let wrapped = Math.floor((count - 1) / columns) * columns + remainder
+                    if (wrapped >= count) wrapped = count - 1
+                    newIndex = wrapped
+                }
+                break
+            case Qt.Key_Down:
+                const candidateDown = index + columns
+                if (candidateDown < count) {
+                    newIndex = candidateDown
+                } else if (emojiGridView.keyNavigationWraps && count > 0) {
+                    let wrapped = index % columns
+                    if (wrapped >= count) wrapped = count - 1
+                    newIndex = wrapped
+                }
+                break
+            default:
+                break
+        }
+
+        if (newIndex !== index) {
+            emojiGridView.currentIndex = newIndex
+            return true
+        }
+        return false
+    }
+
+    function emojiHandleExternalArrowKey(key) {
+        if (!fullRoot.emojiKeyboardNavigationEnabled) return false
+        if (!emojiGridView || emojiGridView.count === 0) return false
+        if (key !== Qt.Key_Left && key !== Qt.Key_Right && key !== Qt.Key_Up && key !== Qt.Key_Down) return false
+
+        emojiEnsureKeyboardAnchorIndex()
+        const previousIndex = emojiGridView.currentIndex
+        emojiManualMoveCurrentIndex(key)
+
+        if (emojiGridView.currentIndex !== previousIndex) {
+            if (typeof emojiGridView.positionViewAtIndex === "function") {
+                emojiGridView.positionViewAtIndex(emojiGridView.currentIndex, GridView.Contain)
+            }
+            emojiGridView.updateKeyboardHover()
+            return true
+        }
+        return false
+    }
+
+    function getCurrentFocusedEmoji() {
+        if (emojiGridView.currentIndex >= 0 && emojiGridView.currentIndex < fullRoot.filteredEmojis.length) {
+            return fullRoot.filteredEmojis[emojiGridView.currentIndex]
+        }
+        if (fullRoot.emojiHoveredEmojiKey) {
+            for (let i = 0; i < fullRoot.filteredEmojis.length; i++) {
+                if (fullRoot.filteredEmojis[i].emoji === fullRoot.emojiHoveredEmojiKey) {
+                    return fullRoot.filteredEmojis[i]
+                }
+            }
+        }
+        if (fullRoot.emojiLastHoveredEmojiKey) {
+            for (let i = 0; i < fullRoot.filteredEmojis.length; i++) {
+                if (fullRoot.filteredEmojis[i].emoji === fullRoot.emojiLastHoveredEmojiKey) {
+                    return fullRoot.filteredEmojis[i]
+                }
+            }
+        }
+        return null
+    }
+
+    function handleEmojiSelected(emoji, isCtrlClick, isShiftClick, isAltClick) {
+        const emojiObj = fullRoot.emojiList.find(e => e.emoji === emoji) || {
+            emoji: emoji,
+            name: "",
+            slug: "",
+            group: ""
+        }
+
+        if (isAltClick) {
+            fullRoot.toggleFavoriteEmoji(emojiObj)
+            return
+        }
+
+        if (isCtrlClick) {
+            const index = fullRoot.selectedEmojis.findIndex(e => e === emoji)
+            if (index >= 0) {
+                fullRoot.selectedEmojis.splice(index, 1)
+            } else {
+                fullRoot.selectedEmojis.push(emoji)
+            }
+            fullRoot.selectedEmojis = fullRoot.selectedEmojis.slice()
+
+            // Rebuild the O(1) lookup set from the authoritative array
+            const newSet = {}
+            for (const e of fullRoot.selectedEmojis) newSet[e] = true
+            fullRoot.selectedEmojiSet = newSet
+
+            if (fullRoot.selectedEmojis.length > 0) {
+                pasteField.placeholderText = i18n("Selected %1 emoji(s)", fullRoot.selectedEmojis.length)
+            } else {
+                pasteField.placeholderText = fullRoot.defaultPastePlaceholder
+            }
+        } else {
+            if (fullRoot.selectedEmojis.length > 0) {
+                const combined = fullRoot.selectedEmojis.join("")
+                clipboard.content = combined
+                showCopiedFeedback(combined, fullRoot.selectedEmojis.length + " emojis")
+                fullRoot.selectedEmojis = []
+                fullRoot.selectedEmojiSet = ({})
+            } else {
+                if (isShiftClick) {
+                    if (emojiObj.name && emojiObj.name.length > 0) {
+                        clipboard.content = emojiObj.name
+                        addRecentEmoji(emojiObj)
+                        showCopiedFeedback(emojiObj.name, emojiObj.emoji)
+                    } else {
+                        clipboard.content = emoji
+                        addRecentEmoji(emojiObj)
+                        showCopiedFeedback(emoji, "")
+                    }
+                } else {
+                    clipboard.content = emoji
+                    addRecentEmoji(emojiObj)
+                    showCopiedFeedback(emoji, emojiObj.name)
+                }
+            }
+
+            if (plasmoid.configuration.CloseAfterSelection) {
+                if (fullRoot.plasmoidItem) {
+                    fullRoot.plasmoidItem.expanded = false
+                }
+            }
+        }
+    }
+
+    function handleEmojiRightClicked(emoji, emojiObj, globalPos) {
+        contextMenu.emoji = emoji
+        contextMenu.emojiObj = emojiObj
+        contextMenu.popup(globalPos.x, globalPos.y)
+    }
+
+    function loadDefaultCategories() {
+        categoryModel.clear()
+        for (var i = 0; i < defaultCategoryOrder.length; i++) {
+            categoryModel.append(defaultCategoryOrder[i])
+        }
+    }
+
+    function saveCategoryOrder() {
+        var order = []
+        for (var i = 0; i < categoryModel.count; i++) {
+            order.push({
+                name: categoryModel.get(i).name,
+                icon: categoryModel.get(i).icon
+            })
+        }
+        plasmoid.configuration.CategoryOrder = JSON.stringify(order)
+    }
+
+    function getSearchPlaceholder() {
+        if (fullRoot.selectedCategory === catAll) {
+            return i18n("Search %1 emojis...", fullRoot.emojiList.length)
+        }
+        const emojiCount = fullRoot.filteredEmojis.length
+        if (emojiCount === 0) return i18n("Search emojis…")
+        return i18n("Search %1 emojis…", emojiCount)
+    }
+
+    function resetSearchPlaceholder() {
+        searchPlaceholderResetTimer.stop()
+        searchPlaceholderMessageActive = false
+        searchPlaceholderText = getSearchPlaceholder()
+    }
+
+    function showSearchTemporaryMessage(message) {
+        searchPlaceholderMessageActive = true
+        searchPlaceholderText = message
+        searchPlaceholderResetTimer.restart()
+    }
+
+    function showPasteTemporaryMessage(message) {
+        pasteField.placeholderText = message
+        pastePlaceholderResetTimer.restart()
+    }
+
+    function showCopiedFeedback(emoji, name) {
+        if (name && name.length > 0) {
+            showPasteTemporaryMessage(i18n("Copied: %1 (%2)", emoji, name))
+        } else {
+            showPasteTemporaryMessage(i18n("Copied: %1", emoji))
+        }
+    }
+
+    function handleEmojiNavigationFromTextInput(event) {
+        if (!plasmoid.configuration.KeyboardNavigation) return false
+        if (!event) return false
+
+        if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right &&
+            event.key !== Qt.Key_Up && event.key !== Qt.Key_Down) {
+            return false
+        }
+
+        if (event.modifiers & (Qt.AltModifier | Qt.MetaModifier)) return false
+        if (!emojiGridView || typeof emojiHandleExternalArrowKey !== "function") return false
+
+        return emojiHandleExternalArrowKey(event.key)
+    }
+
+    function openConfigurationDialog() {
+        var configureAction = null
+        if (typeof Plasmoid !== "undefined" && typeof Plasmoid.internalAction === "function") {
+            configureAction = Plasmoid.internalAction("configure")
+        }
+        if (!configureAction && typeof plasmoid !== "undefined" && typeof plasmoid.action === "function") {
+            configureAction = plasmoid.action("configure")
+        }
+        if (!configureAction) return
+
+        if (typeof configureAction.trigger === "function") {
+            configureAction.trigger()
+        } else if (typeof configureAction.triggered === "function") {
+            configureAction.triggered()
+        }
+    }
+
+    // =========================================================================
+    // Initialization & Event Handling
+    // =========================================================================
+
+    Component.onCompleted: {
+        loadRecentEmojis()
+        loadFavoriteEmojis()
+        Qt.callLater(loadEmojis)
+
+        fullRoot.resetSearchPlaceholder()
+        fullRoot.emojiExternalScrollBar = null
+        fullRoot.emojiKeyboardNavigationEnabled = plasmoid.configuration.KeyboardNavigation
+        Qt.callLater(function() {
+            searchField.forceActiveFocus()
+        })
+
+        var savedOrder = plasmoid.configuration.CategoryOrder
+        if (savedOrder && savedOrder.length > 0) {
+            try {
+                var parsed = JSON.parse(savedOrder)
+                categoryModel.clear()
+                for (var i = 0; i < parsed.length; i++) {
+                    if (parsed[i].name === "Activities") {
+                        if (parsed[i].icon === "applications-games" || parsed[i].icon === "games-highscore") {
+                            parsed[i].icon = "games-highscores"
+                        }
+                    }
+
+                    var defaultEntry = null
+                    for (var j = 0; j < defaultCategoryOrder.length; j++) {
+                        if (defaultCategoryOrder[j].name === parsed[i].name) {
+                            defaultEntry = defaultCategoryOrder[j]
+                            break
+                        }
+                    }
+                    parsed[i].displayName = defaultEntry ? defaultEntry.displayName : parsed[i].name
+
+                    categoryModel.append(parsed[i])
+                }
+                saveCategoryOrder()
+            } catch (e) {
+                loadDefaultCategories()
+            }
+        } else {
+            loadDefaultCategories()
+        }
+    }
+
+    Connections {
+        target: plasmoid.configuration
+        function onGridSizeChanged() {
+            fullRoot.internalGridSize = plasmoid.configuration.GridSize
+        }
+        function onKeyboardNavigationChanged() {
+            fullRoot.emojiKeyboardNavigationEnabled = plasmoid.configuration.KeyboardNavigation
+        }
+    }
+
+    Keys.onPressed: function(event) {
+        if (plasmoid.configuration.KeyboardNavigation) {
+            if (event.key === Qt.Key_Escape) {
+                if (fullRoot.plasmoidItem) fullRoot.plasmoidItem.expanded = false
+                    event.accepted = true
+                    return
+            }
+
+                if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) &&
+                    !(event.modifiers & Qt.ControlModifier)) {
+
+                    if (fullRoot.selectedEmojis.length > 0) {
+                        const combined = fullRoot.selectedEmojis.join("")
+                        clipboard.content = combined
+                        fullRoot.showCopiedFeedback(combined, fullRoot.selectedEmojis.length + " emojis")
+                        fullRoot.selectedEmojis = []
+                        fullRoot.selectedEmojiSet = ({})
+
+                        if (plasmoid.configuration.CloseAfterSelection) {
+                            if (fullRoot.plasmoidItem) fullRoot.plasmoidItem.expanded = false
+                        }
+                        event.accepted = true
+                        return
+                    }
+
+                    if (emojiGridView && emojiGridView.activeFocus) {
+                        return
+                    }
+                    }
+        } else {
+            if (event.key === Qt.Key_Escape || event.key === Qt.Key_Tab ||
+                event.key === Qt.Key_Backtab || event.key === Qt.Key_Return ||
+                event.key === Qt.Key_Enter) {
+                event.accepted = true
+                return
+                }
+        }
+    }
+
+    ListModel {
+        id: categoryModel
+    }
+
+    Timer {
+        id: pastePlaceholderResetTimer
+        interval: 2000
+        running: false
+        repeat: false
+        onTriggered: {
+            pasteField.placeholderText = fullRoot.defaultPastePlaceholder
+        }
+    }
+
+    Timer {
+        id: searchPlaceholderResetTimer
+        interval: 2000
+        running: false
+        repeat: false
+        onTriggered: {
+            fullRoot.resetSearchPlaceholder()
+        }
+    }
+
+    KQCA.Clipboard {
+        id: clipboard
+    }
+
+    // =========================================================================
+    // UI Layout
+    // =========================================================================
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // ---------------------------------------------------------------------
+        // Top Section (Search & Paste)
+        // ---------------------------------------------------------------------
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: topSection.implicitHeight + 16
+
+            ColumnLayout {
+                id: topSection
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 8
+                spacing: 8
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    PlasmaExtras.SearchField {
+                        id: searchField
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                        placeholderText: fullRoot.searchPlaceholderText
+                        text: fullRoot.filter
+                        focus: true
+                        activeFocusOnTab: plasmoid.configuration.KeyboardNavigation
+                        KeyNavigation.tab: plasmoid.configuration.KeyboardNavigation ? pasteField : null
+                        KeyNavigation.backtab: plasmoid.configuration.KeyboardNavigation ? emojiGridView : null
+
+                        onTextChanged: {
+                            fullRoot.filter = text
+                        }
+
+                        onActiveFocusChanged: {
+                            if (!activeFocus && emojiGridView && typeof emojiGridView.cancelExternalFeedback === "function") {
+                                emojiGridView.cancelExternalFeedback()
+                            }
+                        }
+
+                        Keys.onReturnPressed: {
+                            if (!plasmoid.configuration.KeyboardNavigation) return
+
+                                if (fullRoot.selectedEmojis.length > 0) {
+                                    const combined = fullRoot.selectedEmojis.join("")
+                                    clipboard.content = combined
+                                    fullRoot.showCopiedFeedback(combined, fullRoot.selectedEmojis.length + " emojis")
+                                    fullRoot.selectedEmojis = []
+                        fullRoot.selectedEmojiSet = ({})
+
+                                    if (plasmoid.configuration.CloseAfterSelection) {
+                                        if (fullRoot.plasmoidItem) fullRoot.plasmoidItem.expanded = false
+                                    }
+                                    searchField.text = ""
+                                    return
+                                }
+
+                                const isShift = (event.modifiers & Qt.ShiftModifier)
+
+                                if (fullRoot.emojiHoveredEmojiKey) {
+                                    const hoveredEmojiObj = fullRoot.filteredEmojis.find(e => e.emoji === fullRoot.emojiHoveredEmojiKey) || {
+                                        emoji: fullRoot.emojiHoveredEmojiKey,
+                                        name: fullRoot.hoveredEmojiName,
+                                        slug: "",
+                                        group: ""
+                                    }
+
+                                    if (emojiGridView && typeof emojiGridView.triggerExternalFeedback === "function") {
+                                        var idx = fullRoot.emojiIndexForEmojiKey(fullRoot.emojiHoveredEmojiKey)
+                                        if (idx >= 0) {
+                                            emojiGridView.currentIndex = idx
+                                            emojiGridView.triggerExternalFeedback()
+                                        }
+                                    }
+
+                                    if (isShift) {
+                                        clipboard.content = hoveredEmojiObj.name
+                                        addRecentEmoji(hoveredEmojiObj)
+                                        showCopiedFeedback(hoveredEmojiObj.name, hoveredEmojiObj.emoji)
+                                    } else {
+                                        clipboard.content = fullRoot.emojiHoveredEmojiKey
+                                        addRecentEmoji(hoveredEmojiObj)
+                                        showCopiedFeedback(fullRoot.emojiHoveredEmojiKey, fullRoot.hoveredEmojiName)
+                                    }
+                                    searchField.text = ""
+                                } else if (fullRoot.filteredEmojis.length > 0) {
+                                    const firstEmoji = fullRoot.filteredEmojis[0]
+
+                                    if (emojiGridView && typeof emojiGridView.triggerExternalFeedback === "function") {
+                                        if (emojiGridView.count > 0) {
+                                            emojiGridView.currentIndex = 0
+                                            emojiGridView.triggerExternalFeedback()
+                                        }
+                                    }
+
+                                    if (isShift) {
+                                        clipboard.content = firstEmoji.name
+                                        addRecentEmoji(firstEmoji)
+                                        showCopiedFeedback(firstEmoji.name, "")
+                                    } else {
+                                        clipboard.content = firstEmoji.emoji
+                                        addRecentEmoji(firstEmoji)
+                                        showCopiedFeedback(firstEmoji.emoji, firstEmoji.name)
+                                    }
+                                    searchField.text = ""
+                                }
+                        }
+
+
+
+                        Keys.onReleased: function(event) {
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                if (emojiGridView && typeof emojiGridView.cancelExternalFeedback === "function") {
+                                    emojiGridView.cancelExternalFeedback()
+                                }
+                            }
+                        }
+
+                        Keys.onPressed: function(event) {
+                                if (plasmoid.configuration.KeyboardNavigation && event.key === Qt.Key_Escape) {
+                                    handleEscapePressed()
+                                    event.accepted = true
+                                } else if (!plasmoid.configuration.KeyboardNavigation && (event.key === Qt.Key_Escape || event.key === Qt.Key_Tab || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                                    if (event.key === Qt.Key_Escape) {
+                                        handleEscapePressed()
+                                    }
+                                    event.accepted = true
+                                    return
+                                }
+                        }
+                    }
+
+                    PlasmaExtras.ActionTextField {
+                        id: pasteField
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                        placeholderText: fullRoot.defaultPastePlaceholder
+                        activeFocusOnTab: plasmoid.configuration.KeyboardNavigation
+                        KeyNavigation.tab: plasmoid.configuration.KeyboardNavigation ? pinButton : null
+                        KeyNavigation.backtab: plasmoid.configuration.KeyboardNavigation ? searchField : null
+
+                        onActiveFocusChanged: {
+                            if (!activeFocus && emojiGridView && typeof emojiGridView.cancelExternalFeedback === "function") {
+                                emojiGridView.cancelExternalFeedback()
+                            }
+                        }
+
+                        leftActions: [
+                            Action {
+                                icon.name: "edit-paste"
+                                enabled: false
+                            }
+                        ]
+
+                        Keys.onReleased: function(event) {
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                if (emojiGridView && typeof emojiGridView.cancelExternalFeedback === "function") {
+                                    emojiGridView.cancelExternalFeedback()
+                                }
+                            }
+                        }
+
+                        Keys.onPressed: function(event) {
+
+                                if (plasmoid.configuration.KeyboardNavigation && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                                    const isShift = event.modifiers & Qt.ShiftModifier
+
+                                    if (fullRoot.selectedEmojis.length > 0) {
+                                        const combined = fullRoot.selectedEmojis.join("")
+                                        clipboard.content = combined
+                                        fullRoot.showCopiedFeedback(combined, fullRoot.selectedEmojis.length + " emojis")
+                                        fullRoot.selectedEmojis = []
+                        fullRoot.selectedEmojiSet = ({})
+
+                                        if (plasmoid.configuration.CloseAfterSelection) {
+                                            if (fullRoot.plasmoidItem) fullRoot.plasmoidItem.expanded = false
+                                        }
+                                        event.accepted = true
+                                    } else if (fullRoot.emojiHoveredEmojiKey) {
+                                        const hoveredEmojiObj = fullRoot.filteredEmojis.find(e => e.emoji === fullRoot.emojiHoveredEmojiKey) || {
+                                            emoji: fullRoot.emojiHoveredEmojiKey,
+                                            name: fullRoot.hoveredEmojiName,
+                                            slug: "",
+                                            group: ""
+                                        }
+
+                                        if (emojiGridView && typeof emojiGridView.triggerExternalFeedback === "function") {
+                                            var idx = fullRoot.emojiIndexForEmojiKey(fullRoot.emojiHoveredEmojiKey)
+                                            if (idx >= 0) {
+                                                emojiGridView.currentIndex = idx
+                                                emojiGridView.triggerExternalFeedback()
+                                            }
+                                        }
+
+                                        if (isShift) {
+                                            clipboard.content = hoveredEmojiObj.name
+                                            addRecentEmoji(hoveredEmojiObj)
+                                            showCopiedFeedback(hoveredEmojiObj.name, hoveredEmojiObj.emoji)
+                                        } else {
+                                            clipboard.content = fullRoot.emojiHoveredEmojiKey
+                                            addRecentEmoji(hoveredEmojiObj)
+                                            showCopiedFeedback(fullRoot.emojiHoveredEmojiKey, fullRoot.hoveredEmojiName)
+                                        }
+                                        event.accepted = true
+                                    }
+                                } else if (plasmoid.configuration.KeyboardNavigation && event.key === Qt.Key_Escape) {
+                                    if (fullRoot.plasmoidItem) fullRoot.plasmoidItem.expanded = false
+                                        event.accepted = true
+                                } else if (!plasmoid.configuration.KeyboardNavigation && (event.key === Qt.Key_Escape || event.key === Qt.Key_Tab || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                                    event.accepted = true
+                                    return
+                                }
+                        }
+                    }
+                }
+            }
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+        }
+
+        // ---------------------------------------------------------------------
+        // Middle Section (Sidebar + Grid)
+        // ---------------------------------------------------------------------
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 0
+
+            Item {
+                Layout.fillHeight: true
+                Layout.preferredWidth: fullRoot.sidebarExpanded ? 180 : 32
+                Layout.maximumWidth: 180
+                Kirigami.Theme.colorSet: Kirigami.Theme.Window
+                Kirigami.Theme.inherit: false
+
+                Item {
+                    anchors.fill: parent
+
+                    PlasmaComponents.ToolButton {
+                        id: pinButton
+                        implicitWidth: fullRoot.sidebarExpanded ? 180 : 32
+                        implicitHeight: 32
+                        x: 0
+                        y: 0
+                        focusPolicy: Qt.StrongFocus
+                        activeFocusOnTab: plasmoid.configuration.KeyboardNavigation
+                        KeyNavigation.tab: plasmoid.configuration.KeyboardNavigation ? settingsButtonInSidebar : null
+                        KeyNavigation.backtab: plasmoid.configuration.KeyboardNavigation ? pasteField : null
+
+                        Timer {
+                            id: pinKeyboardFeedbackReset
+                            interval: 120
+                            repeat: false
+                            running: false
+                            onTriggered: fullRoot.pinButtonKeyboardPressed = false
+                        }
+
+                        onClicked: {
+                            plasmoid.configuration.AlwaysOpen = !plasmoid.configuration.AlwaysOpen
+                            if (!plasmoid.configuration.KeyboardNavigation) {
+                                activeFocus = false
+                            }
+                        }
+
+                        Keys.onPressed: function(event) {
+                            if (!plasmoid.configuration.KeyboardNavigation) return
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                    fullRoot.pinButtonKeyboardPressed = true
+                                    pinKeyboardFeedbackReset.restart()
+                                    plasmoid.configuration.AlwaysOpen = !plasmoid.configuration.AlwaysOpen
+                                    event.accepted = true
+                                }
+                        }
+
+                        Keys.onReleased: function(event) {
+                            if (plasmoid.configuration.KeyboardNavigation && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                                fullRoot.pinButtonKeyboardPressed = false
+                                pinKeyboardFeedbackReset.stop()
+                                event.accepted = true
+                            }
+                        }
+
+                        MouseArea {
+                            id: pinArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            onClicked: {
+                                plasmoid.configuration.AlwaysOpen = !plasmoid.configuration.AlwaysOpen
+                                if (!plasmoid.configuration.KeyboardNavigation) {
+                                    parent.activeFocus = false
+                                }
+                            }
+                            onExited: {
+                                if (!plasmoid.configuration.KeyboardNavigation) {
+                                    parent.activeFocus = false
+                                }
+                            }
+                        }
+
+                        background: Item {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Kirigami.Theme.highlightColor
+                                radius: 4
+                                opacity: (pinArea.pressed || fullRoot.pinButtonKeyboardPressed) ? 1.0 : (((pinArea.containsMouse) || pinButton.activeFocus) ? 0.2 : 0)
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                color: "transparent"
+                                radius: 4
+                                border.width: ((pinArea.containsMouse) || pinButton.activeFocus) ? 2 : 0
+                                border.color: Kirigami.Theme.highlightColor
+                            }
+                        }
+
+                        contentItem: Item {
+                            Kirigami.Icon {
+                                x: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                source: plasmoid.configuration.AlwaysOpen ? "window-unpin-symbolic" : "window-pin-symbolic"
+                                width: Kirigami.Units.iconSizes.smallMedium + 2
+                                height: Kirigami.Units.iconSizes.smallMedium + 2
+                                color: Kirigami.Theme.textColor
+                                visible: !fullRoot.sidebarExpanded
+                            }
+
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.leftMargin: 4
+                                visible: fullRoot.sidebarExpanded
+                                spacing: 6
+
+                                Kirigami.Icon {
+                                    source: plasmoid.configuration.AlwaysOpen ? "window-unpin-symbolic" : "window-pin-symbolic"
+                                    width: Kirigami.Units.iconSizes.smallMedium + 2
+                                    height: Kirigami.Units.iconSizes.smallMedium + 2
+                                    color: Kirigami.Theme.textColor
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: plasmoid.configuration.AlwaysOpen ? i18n("Unpin Popup") : i18n("Pin Popup")
+                                    color: Kirigami.Theme.textColor
+                                    font.bold: false
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+                        PlasmaComponents.ToolTip {
+                            text: fullRoot.sidebarExpanded ? "" : (plasmoid.configuration.AlwaysOpen ? i18n("Unpin Popup") : i18n("Pin Popup"))
+                        }
+                    }
+
+                    PlasmaComponents.ToolButton {
+                        id: settingsButtonInSidebar
+                        implicitWidth: fullRoot.sidebarExpanded ? 180 : 32
+                        implicitHeight: 32
+                        x: 0
+                        y: 32
+                        focusPolicy: Qt.StrongFocus
+                        activeFocusOnTab: plasmoid.configuration.KeyboardNavigation
+                        KeyNavigation.tab: plasmoid.configuration.KeyboardNavigation ? sidebarToggleButton : null
+                        KeyNavigation.backtab: plasmoid.configuration.KeyboardNavigation ? pinButton : null
+
+                        Timer {
+                            id: settingsKeyboardFeedbackReset
+                            interval: 120
+                            repeat: false
+                            running: false
+                            onTriggered: fullRoot.settingsButtonKeyboardPressed = false
+                        }
+
+                        Timer {
+                            id: openSettingsTimer
+                            interval: 50
+                            repeat: false
+                            running: false
+                            onTriggered: fullRoot.openConfigurationDialog()
+                        }
+
+                        onClicked: fullRoot.openConfigurationDialog()
+
+                        Keys.onPressed: function(event) {
+                            if (!plasmoid.configuration.KeyboardNavigation) return
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                    fullRoot.settingsButtonKeyboardPressed = true
+                                    settingsKeyboardFeedbackReset.restart()
+                                    openSettingsTimer.restart()
+                                    event.accepted = true
+                                }
+                        }
+
+                        Keys.onReleased: function(event) {
+                            if (plasmoid.configuration.KeyboardNavigation && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                                fullRoot.settingsButtonKeyboardPressed = false
+                                settingsKeyboardFeedbackReset.stop()
+                                event.accepted = true
+                            }
+                        }
+
+                        MouseArea {
+                            id: settingsArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            onClicked: {
+                                fullRoot.openConfigurationDialog()
+                                if (!plasmoid.configuration.KeyboardNavigation) {
+                                    parent.activeFocus = false
+                                }
+                            }
+                            onExited: {
+                                if (!plasmoid.configuration.KeyboardNavigation) {
+                                    parent.activeFocus = false
+                                }
+                            }
+                        }
+
+                        background: Item {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Kirigami.Theme.highlightColor
+                                radius: 4
+                                opacity: (settingsArea.pressed || fullRoot.settingsButtonKeyboardPressed) ? 1.0 : (((settingsArea.containsMouse) || settingsButtonInSidebar.activeFocus) ? 0.2 : 0)
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                color: "transparent"
+                                radius: 4
+                                border.width: ((settingsArea.containsMouse) || settingsButtonInSidebar.activeFocus) ? 2 : 0
+                                border.color: Kirigami.Theme.highlightColor
+                            }
+                        }
+
+                        contentItem: Item {
+                            Kirigami.Icon {
+                                x: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                source: "configure"
+                                width: Kirigami.Units.iconSizes.smallMedium + 2
+                                height: Kirigami.Units.iconSizes.smallMedium + 2
+                                color: Kirigami.Theme.textColor
+                                visible: !fullRoot.sidebarExpanded
+                            }
+
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.leftMargin: 4
+                                visible: fullRoot.sidebarExpanded
+                                spacing: 6
+
+                                Kirigami.Icon {
+                                    source: "configure"
+                                    width: Kirigami.Units.iconSizes.smallMedium + 2
+                                    height: Kirigami.Units.iconSizes.smallMedium + 2
+                                    color: Kirigami.Theme.textColor
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: i18n("Configure Settings")
+                                    color: Kirigami.Theme.textColor
+                                    font.bold: false
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+                        PlasmaComponents.ToolTip {
+                            text: fullRoot.sidebarExpanded ? "" : i18n("Configure Settings...")
+                        }
+                    }
+
+                    PlasmaComponents.ToolButton {
+                        id: sidebarToggleButton
+                        implicitWidth: fullRoot.sidebarExpanded ? 180 : 32
+                        implicitHeight: 32
+                        x: 0
+                        y: 64
+                        focusPolicy: Qt.StrongFocus
+                        activeFocusOnTab: plasmoid.configuration.KeyboardNavigation
+                        KeyNavigation.backtab: plasmoid.configuration.KeyboardNavigation ? settingsButtonInSidebar : null
+                        KeyNavigation.tab: plasmoid.configuration.KeyboardNavigation ? (categoryListView.count > 0 ? (categoryListView.itemAtIndex(0) ? categoryListView.itemAtIndex(0) : emojiGridView) : emojiGridView) : null
+
+
+
+                        onClicked: {
+                            fullRoot.sidebarExpanded = !fullRoot.sidebarExpanded
+                            if (!plasmoid.configuration.KeyboardNavigation) {
+                                activeFocus = false
+                            }
+                        }
+
+                        Keys.onPressed: function(event) {
+                            if (!plasmoid.configuration.KeyboardNavigation) return
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                    fullRoot.sidebarButtonKeyboardPressed = true
+                                    fullRoot.sidebarExpanded = !fullRoot.sidebarExpanded
+                                    event.accepted = true
+                                }
+                        }
+
+                        Keys.onReleased: function(event) {
+                            if (plasmoid.configuration.KeyboardNavigation && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                                fullRoot.sidebarButtonKeyboardPressed = false
+                                event.accepted = true
+                            }
+                        }
+
+                        MouseArea {
+                            id: sidebarToggleArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: {
+                                if (mouse.button === Qt.LeftButton) {
+                                    fullRoot.sidebarExpanded = !fullRoot.sidebarExpanded
+                                    if (!plasmoid.configuration.KeyboardNavigation) {
+                                        parent.activeFocus = false
+                                    }
+                                }
+                            }
+                            onExited: {
+                                if (!plasmoid.configuration.KeyboardNavigation) {
+                                    parent.activeFocus = false
+                                }
+                            }
+                        }
+
+                        background: Item {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Kirigami.Theme.highlightColor
+                                radius: 4
+                                opacity: (sidebarToggleArea.pressed || fullRoot.sidebarButtonKeyboardPressed) ? 1.0 : (((sidebarToggleArea.containsMouse) || sidebarToggleButton.activeFocus) ? 0.2 : 0)
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                color: "transparent"
+                                radius: 4
+                                border.width: ((sidebarToggleArea.containsMouse) || sidebarToggleButton.activeFocus) ? 2 : 0
+                                border.color: Kirigami.Theme.highlightColor
+                            }
+                        }
+
+                        contentItem: Item {
+                            Kirigami.Icon {
+                                x: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                source: "sidebar-expand"
+                                width: Kirigami.Units.iconSizes.smallMedium + 2
+                                height: Kirigami.Units.iconSizes.smallMedium + 2
+                                color: Kirigami.Theme.textColor
+                                visible: !fullRoot.sidebarExpanded
+                            }
+
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.leftMargin: 4
+                                visible: fullRoot.sidebarExpanded
+                                spacing: 6
+
+                                Kirigami.Icon {
+                                    source: "sidebar-collapse"
+                                    width: Kirigami.Units.iconSizes.smallMedium + 2
+                                    height: Kirigami.Units.iconSizes.smallMedium + 2
+                                    color: Kirigami.Theme.textColor
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: i18n("Close Sidebar")
+                                    color: Kirigami.Theme.textColor
+                                    font.bold: false
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+                        PlasmaComponents.ToolTip {
+                            text: fullRoot.sidebarExpanded ? "" : i18n("Open Sidebar")
+                        }
+                    }
+
+                    ListView {
+                        id: categoryListView
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.topMargin: 96
+                        clip: true
+
+                        model: categoryModel
+                        spacing: 2
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        ScrollBar.vertical: ScrollBar {
+                            active: categoryListView.moving || categoryListView.contentHeight > categoryListView.height
+                        }
+
+                        displaced: Transition {
+                            NumberAnimation { properties: "x,y"; duration: 100 }
+                        }
+
+                        delegate: PlasmaComponents.ToolButton {
+                            id: categoryButton
+                            width: categoryListView.width
+                            implicitHeight: 32
+                            
+                            focusPolicy: Qt.StrongFocus
+                            activeFocusOnTab: plasmoid.configuration.KeyboardNavigation
+                            
+                            KeyNavigation.tab: plasmoid.configuration.KeyboardNavigation ? (index + 1 < categoryListView.count ? (categoryListView.itemAtIndex(index + 1) ? categoryListView.itemAtIndex(index + 1) : emojiGridView) : emojiGridView) : null
+                            KeyNavigation.backtab: plasmoid.configuration.KeyboardNavigation ? (index === 0 ? sidebarToggleButton : (categoryListView.itemAtIndex(index - 1) ? categoryListView.itemAtIndex(index - 1) : sidebarToggleButton)) : null
+
+                            Keys.onReturnPressed: clicked()
+                            Keys.onEnterPressed: clicked()
+
+                            opacity: fullRoot.isCategoryDragging(index) ? 0.3 : 1.0
+                            
+                            background: Item {
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: Kirigami.Theme.highlightColor
+                                    radius: 4
+                                    opacity: (fullRoot.isCategorySelected(model.name) || fullRoot.isCategoryDragging(index) || dragArea.pressed) ? 1.0 :
+                                    (((dragArea.containsMouse && !fullRoot.isCategorySelected(model.name) && !fullRoot.isAnyCategoryDragging) || categoryButton.activeFocus) ? 0.2 : 0)
+                                }
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: "transparent"
+                                    radius: 4
+                                    border.width: ((fullRoot.isCategorySelected(model.name) || dragArea.pressed || fullRoot.isCategoryDragging(index)) ||
+                                    (dragArea.containsMouse && !fullRoot.isCategorySelected(model.name) && !fullRoot.isAnyCategoryDragging) ||
+                                    categoryButton.activeFocus) ? 2 : 0
+                                    border.color: Kirigami.Theme.highlightColor
+                                }
+                            }
+
+                            contentItem: Item {
+                                Kirigami.Icon {
+                                    x: 4
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    source: model.icon
+                                    width: Kirigami.Units.iconSizes.smallMedium + 2
+                                    height: Kirigami.Units.iconSizes.smallMedium + 2
+                                    color: fullRoot.isCategorySelected(model.name) ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                                    visible: !fullRoot.sidebarExpanded
+                                }
+
+                                Row {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 4
+                                    visible: fullRoot.sidebarExpanded
+                                    spacing: 6
+
+                                    Kirigami.Icon {
+                                        source: model.icon
+                                        width: Kirigami.Units.iconSizes.smallMedium + 2
+                                        height: Kirigami.Units.iconSizes.smallMedium + 2
+                                        color: fullRoot.isCategorySelected(model.name) ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+
+                                    Text {
+                                        text: model.displayName
+                                        color: fullRoot.isCategorySelected(model.name) ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                                        font.bold: false
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                            }
+
+                            PlasmaComponents.ToolTip {
+                                text: fullRoot.sidebarExpanded ? "" : model.displayName
+                            }
+                            
+                            onClicked: fullRoot.selectedCategory = model.name
+
+                            MouseArea {
+                                id: dragArea
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                hoverEnabled: true
+                                cursorShape: fullRoot.isCategoryDragging(index) ? Qt.ClosedHandCursor : Qt.ArrowCursor
+                                onPressAndHold: function(mouse) {
+                                    if (mouse.button === Qt.LeftButton) {
+                                        fullRoot.draggedCategoryIndex = index
+                                        fullRoot.isAnyCategoryDragging = true
+                                    }
+                                }
+
+                                onPositionChanged: {
+                                    if (fullRoot.isCategoryDragging(index)) {
+                                        var globalPos = mapToItem(categoryListView, mouseX, mouseY)                   
+                                        var targetIndex = categoryListView.indexAt(10, globalPos.y + categoryListView.contentY) // x=10 as safety for list width
+                                        if (targetIndex !== -1 && targetIndex !== index) {
+                                            categoryModel.move(index, targetIndex, 1)
+                                            fullRoot.draggedCategoryIndex = targetIndex
+                                        }
+                                    }
+                                }
+
+                                onReleased: {
+                                    if (fullRoot.isCategoryDragging(index)) {
+                                        fullRoot.draggedCategoryIndex = -1
+                                        fullRoot.saveCategoryOrder()
+                                        fullRoot.isAnyCategoryDragging = false
+                                    }
+                                }
+                                
+                                onCanceled: {
+                                    if (fullRoot.isCategoryDragging(index)) {
+                                        fullRoot.draggedCategoryIndex = -1
+                                        fullRoot.isAnyCategoryDragging = false
+                                    }
+                                }
+
+                                onClicked: {
+                                    if (mouse.button === Qt.RightButton) {
+                                        var globalPos = mapToItem(fullRoot, mouse.x, mouse.y)
+                                        if (model.name === catRecent) {
+                                            recentContextMenu.popup(globalPos.x, globalPos.y)
+                                        } else if (model.name === catFavorites) {
+                                            favoritesContextMenu.popup(globalPos.x, globalPos.y)
+                                        }
+                                        mouse.accepted = true
+                                    } else if (!fullRoot.isCategoryDragging(index)) {
+                                        fullRoot.selectedCategory = model.name
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Kirigami.Separator {
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1
+            }
+
+            // --- Emoji Grid ---
+            Item {
+                id: emojiArea
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Kirigami.Theme.colorSet: Kirigami.Theme.Window
+                Kirigami.Theme.inherit: false
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 0
+
+                    GridView {
+                        id: emojiGridView
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        cellWidth: fullRoot.internalGridSize
+                        cellHeight: fullRoot.internalGridSize
+                        rightMargin: ScrollBar.vertical.visible ? ScrollBar.vertical.width : 0
+                        model: fullRoot.filteredEmojis
+                        clip: true
+                        interactive: false
+                        flickableDirection: Flickable.VerticalFlick
+                        ScrollBar.vertical: ScrollBar {}
+
+                        activeFocusOnTab: fullRoot.emojiKeyboardNavigationEnabled
+                        keyNavigationEnabled: fullRoot.emojiKeyboardNavigationEnabled
+                        keyNavigationWraps: fullRoot.emojiKeyboardNavigationEnabled
+
+                        HoverHandler {
+                            id: gridHoverHandler
+                            onHoveredChanged: {
+                                fullRoot.gridIsMouseOver = hovered
+                                if (!hovered && fullRoot.emojiHoveredEmojiKey !== "") {
+                                    fullRoot.emojiLastHoveredEmojiKey = fullRoot.emojiHoveredEmojiKey
+                                    fullRoot.emojiHoveredEmojiKey = ""
+                                    fullRoot.emojiHoveredEmojiKey = ""
+                                    fullRoot.hoveredEmojiName = ""
+                                }
+                            }
+                        }
+
+                        WheelHandler {
+                            id: gridWheelHandler
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                            onWheel: function(event) {
+                                const step = fullRoot.internalGridSize * 3
+                                const delta = event.angleDelta.y
+                                const newY = emojiGridView.contentY - (delta / 120) * step
+                                emojiGridView.contentY = Math.max(0,
+                                    Math.min(emojiGridView.contentHeight - emojiGridView.height, newY))
+                                event.accepted = true
+                            }
+                        }
+
+                        MouseArea {
+                            id: lassoOverlay
+                            anchors.fill: parent
+                            hoverEnabled: false
+                            acceptedButtons: Qt.LeftButton
+
+
+                            property real lastLassoX: -1
+                            property real lastLassoY: -1
+                            property bool lassoMoved: false
+
+                            function selectAtPos(mx, my) {
+                                const idx = emojiGridView.indexAt(mx, my + emojiGridView.contentY)
+                                if (idx < 0 || idx >= fullRoot.filteredEmojis.length) return
+                                const item = fullRoot.filteredEmojis[idx]
+                                if (!item || fullRoot.isEmojiSelected(item.emoji)) return
+                                fullRoot.selectedEmojis.push(item.emoji)
+                                fullRoot.selectedEmojis = fullRoot.selectedEmojis.slice()
+                                const newSet = {}
+                                for (const e of fullRoot.selectedEmojis) newSet[e] = true
+                                fullRoot.selectedEmojiSet = newSet
+                                pasteField.placeholderText = i18n("Selected %1 emoji(s)", fullRoot.selectedEmojis.length)
+                                fullRoot.emojiHoveredEmojiKey = item.emoji
+                                fullRoot.hoveredEmojiName = item.name
+                            }
+
+                            function selectAlongPath(x1, y1, x2, y2) {
+                                const step = Math.max(4, fullRoot.internalGridSize * 0.4)
+                                const dx = x2 - x1
+                                const dy = y2 - y1
+                                const dist = Math.sqrt(dx * dx + dy * dy)
+                                const steps = Math.ceil(dist / step)
+                                for (let i = 0; i <= steps; i++) {
+                                    const t = steps === 0 ? 1 : i / steps
+                                    selectAtPos(x1 + dx * t, y1 + dy * t)
+                                }
+                            }
+
+                            onPressed: {
+                                if (mouse.modifiers & Qt.ControlModifier) {
+                                    fullRoot.ctrlDragSelectActive = true
+                                    lastLassoX = mouse.x
+                                    lastLassoY = mouse.y
+                                    lassoMoved = false
+                                } else {
+                                    mouse.accepted = false
+                                }
+                            }
+
+                            onPositionChanged: {
+                                if (!fullRoot.ctrlDragSelectActive) return
+                                if (!(mouse.buttons & Qt.LeftButton)) {
+                                    fullRoot.ctrlDragSelectActive = false
+                                    lastLassoX = -1
+                                    lastLassoY = -1
+                                    lassoMoved = false
+                                    return
+                                }
+                                lassoMoved = true
+                                selectAlongPath(lastLassoX, lastLassoY, mouse.x, mouse.y)
+                                lastLassoX = mouse.x
+                                lastLassoY = mouse.y
+                            }
+
+                            onClicked: {
+                                if (!lassoMoved) {
+                                    const idx = emojiGridView.indexAt(mouse.x, mouse.y + emojiGridView.contentY)
+                                    if (idx >= 0 && idx < fullRoot.filteredEmojis.length) {
+                                        const item = fullRoot.filteredEmojis[idx]
+                                        handleEmojiSelected(item.emoji, true, false, false)
+                                    }
+                                }
+                            }
+
+                            onReleased: {
+                                fullRoot.ctrlDragSelectActive = false
+                                lastLassoX = -1
+                                lastLassoY = -1
+                                lassoMoved = false
+                            }
+                        }
+
+                        function triggerExternalFeedback() {
+                            fullRoot.gridExternalKeyboardActionPressed = true
+                        }
+
+                        function cancelExternalFeedback() {
+                            fullRoot.gridExternalKeyboardActionPressed = false
+                        }
+
+                        function updateKeyboardHover() {
+                            if (!fullRoot.emojiKeyboardNavigationEnabled) return
+                                if (currentIndex >= 0 && currentIndex < fullRoot.filteredEmojis.length) {
+                                    const item = fullRoot.filteredEmojis[currentIndex]
+                                    if (item) {
+                                        if (fullRoot.emojiHoveredEmojiKey !== item.emoji) {
+                                            fullRoot.emojiHoveredEmojiKey = item.emoji
+                                            fullRoot.emojiHoveredEmojiKey = item.emoji
+                                            fullRoot.hoveredEmojiName = item.name
+                                        }
+                                        if (fullRoot.emojiLastHoveredEmojiKey !== item.emoji) {
+                                            fullRoot.emojiLastHoveredEmojiKey = item.emoji
+                                        }
+                                    }
+                                }
+                        }
+
+                        function clearKeyboardHover() {
+                            if (fullRoot.emojiHoveredEmojiKey !== "") {
+                                fullRoot.emojiHoveredEmojiKey = ""
+                                fullRoot.emojiHoveredEmojiKey = ""
+                                fullRoot.hoveredEmojiName = ""
+                            }
+                        }
+
+
+                        Keys.onPressed: function(event) {
+                            if (!fullRoot.emojiKeyboardNavigationEnabled) return
+
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Select) {
+                                    if (event.modifiers & Qt.ControlModifier) {
+                                        if (currentIndex >= 0 && currentIndex < fullRoot.filteredEmojis.length) {
+                                            const item = fullRoot.filteredEmojis[currentIndex]
+                                            handleEmojiSelected(item.emoji, true, false, false)
+                                        }
+                                        event.accepted = true
+                                    } else {
+                                        fullRoot.keyboardPressedIndex = currentIndex
+                                        fullRoot.gridKeyboardActionPressed = true
+                                        event.accepted = true
+                                    }
+                                } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right ||
+                                           event.key === Qt.Key_Up   || event.key === Qt.Key_Down) {
+                                    if (event.modifiers & Qt.ControlModifier) {
+                                        fullRoot.ctrlDragSelectActive = true
+                                    }
+                                } else if (event.key === Qt.Key_Space) {
+                                    if (currentIndex >= 0 && currentIndex < fullRoot.filteredEmojis.length) {
+                                        const item = fullRoot.filteredEmojis[currentIndex]
+                                        fullRoot.emojiHoveredEmojiKey = item.emoji
+                                        fullRoot.emojiHoveredEmojiKey = item.emoji
+                                        fullRoot.hoveredEmojiName = item.name
+                                    }
+                                    event.accepted = true
+                                } else if (event.key === Qt.Key_Escape) {
+                                    handleEscapePressed()
+                                    event.accepted = true
+                                } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                                    const backwards = (event.key === Qt.Key_Backtab) || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier))
+                                    if (!backwards && fullRoot.emojiTabNextTarget) {
+                                        fullRoot.emojiTabNextTarget.forceActiveFocus()
+                                        event.accepted = true
+                                    } else if (backwards && fullRoot.emojiTabPreviousTarget) {
+                                        fullRoot.emojiTabPreviousTarget.forceActiveFocus()
+                                        event.accepted = true
+                                    }
+                                }
+                        }
+
+                        Keys.onReleased: function(event) {
+                            if (!(event.modifiers & Qt.ControlModifier)) {
+                                fullRoot.ctrlDragSelectActive = false
+                            }
+                            if (fullRoot.emojiKeyboardNavigationEnabled &&
+                                (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Select)) {
+                                if (!(event.modifiers & Qt.ControlModifier)) {
+                                    fullRoot.gridKeyboardActionPressed = false
+                                    fullRoot.keyboardPressedIndex = -1
+                                    if (currentIndex >= 0 && currentIndex < fullRoot.filteredEmojis.length) {
+                                    const item = fullRoot.filteredEmojis[currentIndex]
+                                        const isShift = event.modifiers & Qt.ShiftModifier
+                                        const isAlt = event.modifiers & Qt.AltModifier
+                                        handleEmojiSelected(item.emoji, false, isShift, isAlt)
+                                    }
+                                    event.accepted = true
+                                }
+                            }
+                        }
+
+
+                        onActiveFocusChanged: {
+                            if (activeFocus && fullRoot.emojiKeyboardNavigationEnabled) {
+                                if (count > 0) {
+                                    if (currentIndex < 0 || currentIndex >= count) {
+                                        if (fullRoot.emojiHoveredEmojiKey) {
+                                            for (var i = 0; i < fullRoot.filteredEmojis.length; i++) {
+                                                if (fullRoot.filteredEmojis[i].emoji === fullRoot.emojiHoveredEmojiKey) {
+                                                    currentIndex = i
+                                                    break
+                                                }
+                                            }
+                                        }
+                                        if (currentIndex < 0) currentIndex = 0
+                                    } else {
+                                        updateKeyboardHover()
+                                    }
+                                }
+                            } else if (!activeFocus) {
+                                if (!fullRoot.gridIsMouseOver) {
+                                    clearKeyboardHover()
+                                }
+                            }
+                        }
+
+                        onModelChanged: {
+                            if (fullRoot.emojiKeyboardNavigationEnabled) {
+                                if (count > 0 && activeFocus) {
+                                    if (currentIndex < 0 || currentIndex >= count) {
+                                        if (fullRoot.emojiHoveredEmojiKey) {
+                                            for (var i = 0; i < fullRoot.filteredEmojis.length; i++) {
+                                                if (fullRoot.filteredEmojis[i].emoji === fullRoot.emojiHoveredEmojiKey) {
+                                                    currentIndex = i
+                                                    break
+                                                }
+                                            }
+                                        }
+                                        if (currentIndex < 0) currentIndex = 0
+                                    } else {
+                                        updateKeyboardHover()
+                                    }
+                                } else if (count === 0) {
+                                    clearKeyboardHover()
+                                }
+                            }
+                        }
+
+                        onCountChanged: {
+                            if (count === 0) {
+                                clearKeyboardHover()
+                            } else if (currentIndex >= count) {
+                                currentIndex = count - 1
+                            }
+                        }
+
+                        onCurrentIndexChanged: {
+                            if (activeFocus && fullRoot.emojiKeyboardNavigationEnabled) {
+                                updateKeyboardHover()
+                                if (currentIndex >= 0 && currentIndex < fullRoot.filteredEmojis.length) {
+                                    const item = fullRoot.filteredEmojis[currentIndex]
+                                    if (item) {
+                                        fullRoot.emojiLastHoveredEmojiKey = item.emoji
+                                    }
+                                }
+                            }
+                            if (fullRoot.emojiKeyboardNavigationEnabled && fullRoot.ctrlDragSelectActive) {
+                                if (currentIndex >= 0 && currentIndex < fullRoot.filteredEmojis.length) {
+                                    const lassoItem = fullRoot.filteredEmojis[currentIndex]
+                                    if (lassoItem && !fullRoot.isEmojiSelected(lassoItem.emoji)) {
+                                        fullRoot.selectedEmojis.push(lassoItem.emoji)
+                                        fullRoot.selectedEmojis = fullRoot.selectedEmojis.slice()
+                                        const newSet = {}
+                                        for (const e of fullRoot.selectedEmojis) newSet[e] = true
+                                        fullRoot.selectedEmojiSet = newSet
+                                        pasteField.placeholderText = i18n("Selected %1 emoji(s)", fullRoot.selectedEmojis.length)
+                                    }
+                                }
+                            }
+                        }
+
+                        delegate: Item {
+                            width: fullRoot.internalGridSize
+                            height: fullRoot.internalGridSize
+
+                            Item {
+                                anchors.fill: parent
+                                anchors.margins: 2
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: Kirigami.Theme.highlightColor
+                                    radius: 4
+                                    opacity: (mouseArea.pressed || fullRoot.isEmojiSelected(modelData.emoji) || fullRoot.isEmojiKeyboardPressed(GridView.isCurrentItem) || (index === fullRoot.keyboardPressedIndex)) ? 1.0 :
+                                    (mouseArea.containsMouse || (emojiGridView.activeFocus && (fullRoot.isEmojiKeyboardFocused(GridView.isCurrentItem, emojiGridView.activeFocus) || fullRoot.isEmojiLastHovered(modelData.emoji, fullRoot.gridIsMouseOver)))) ? 0.2 : 0
+                                }
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: "transparent"
+                                    radius: 4
+                                    border.width: (mouseArea.pressed || fullRoot.isEmojiSelected(modelData.emoji) || fullRoot.isEmojiKeyboardPressed(GridView.isCurrentItem) || mouseArea.containsMouse || (emojiGridView.activeFocus && (fullRoot.isEmojiKeyboardFocused(GridView.isCurrentItem, emojiGridView.activeFocus) || fullRoot.isEmojiLastHovered(modelData.emoji, fullRoot.gridIsMouseOver)))) ? 2 : 0
+                                    border.color: Kirigami.Theme.highlightColor
+                                }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.emoji
+                                font.pixelSize: Math.floor(fullRoot.internalGridSize * 0.7)
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                renderType: Text.NativeRendering
+                            }
+
+                            MouseArea {
+                                id: mouseArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+                                onEntered: {
+                                    fullRoot.emojiHoveredEmojiKey = modelData.emoji
+                                    fullRoot.emojiHoveredEmojiKey = modelData.emoji
+                                    fullRoot.hoveredEmojiName = modelData.name
+
+                                    if (emojiGridView && fullRoot.emojiKeyboardNavigationEnabled) {
+                                        emojiGridView.currentIndex = index
+                                    }
+                                }
+
+                                onExited: {
+                                    if (fullRoot.emojiHoveredEmojiKey === modelData.emoji) {
+                                        fullRoot.emojiLastHoveredEmojiKey = modelData.emoji
+                                    }
+                                }
+
+
+                                onClicked: {
+                                    if (mouse.button === Qt.LeftButton) {
+                                        const isCtrl = mouse.modifiers & Qt.ControlModifier
+                                        const isShift = mouse.modifiers & Qt.ShiftModifier
+                                        const isAlt = mouse.modifiers & Qt.AltModifier
+                                        handleEmojiSelected(modelData.emoji, isCtrl, isShift, isAlt)
+                                    } else if (mouse.button === Qt.RightButton) {
+                                        var globalPos = mouseArea.mapToItem(fullRoot, mouse.x, mouse.y)
+                                        handleEmojiRightClicked(modelData.emoji, modelData, globalPos)
+                                    }
+                                }
+                                
+                                onPressAndHold: {
+                                    var globalPos = mouseArea.mapToItem(fullRoot, mouse.x, mouse.y)
+                                    handleEmojiRightClicked(modelData.emoji, modelData, globalPos)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                PlasmaComponents.Label {
+                    anchors.centerIn: parent
+                    text: i18n("No results found :(")
+                    font.pixelSize: fontSizeEmptyLabel
+                    color: Kirigami.Theme.textColor
+                    opacity: 0.6
+                    visible: fullRoot.filteredEmojis.length === 0
+                }
+            }
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+        }
+
+        // ---------------------------------------------------------------------
+        // Bottom Section (Preview Bar)
+        // ---------------------------------------------------------------------
+        Item {
+            id: previewBar
+            Layout.fillWidth: true
+            Layout.preferredHeight: topSection.implicitHeight + 16
+            Kirigami.Theme.colorSet: Kirigami.Theme.Window
+            Kirigami.Theme.inherit: false
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 12
+
+                Rectangle {
+                    Layout.preferredWidth: previewBar.height - 16
+                    Layout.preferredHeight: previewBar.height - 16
+                    Layout.alignment: Qt.AlignVCenter
+                    color: "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: fullRoot.emojiHoveredEmojiKey
+                        font.pixelSize: previewBar.height - 20
+                        visible: fullRoot.emojiHoveredEmojiKey !== ""
+                        color: Kirigami.Theme.textColor
+                    }
+
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        source: "preferences-desktop-emoticons-symbolic"
+                        width: parent.height
+                        height: parent.height
+                        color: Kirigami.Theme.disabledTextColor
+                        visible: fullRoot.emojiHoveredEmojiKey === ""
+                    }
+                }
+
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    text: fullRoot.emojiHoveredEmojiKey !== "" ? fullRoot.hoveredEmojiName : i18n("Hover over an emoji for details...")
+                    font.pixelSize: fontSizePreviewLabel
+                    font.bold: false
+                    elide: Text.ElideRight
+                    color: fullRoot.emojiHoveredEmojiKey !== "" ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                    visible: fullRoot.emojiHoveredEmojiKey === "" || fullRoot.hoveredEmojiName !== ""
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // Context Menus & Shortcuts
+    // =========================================================================
+
+    PC3.Menu {
+        id: contextMenu
+        property string emoji: ""
+        property var emojiObj: null
+
+        PC3.MenuItem {
+            text: i18n("Copy Emoji")
+            icon.name: "edit-copy"
+            onClicked: {
+                clipboard.content = contextMenu.emoji
+                showCopiedFeedback(contextMenu.emoji, contextMenu.emojiObj ? contextMenu.emojiObj.name : "")
+            }
+        }
+
+        PC3.MenuItem {
+            text: i18n("Copy Name")
+            icon.name: "edit-copy"
+            enabled: contextMenu.emojiObj && contextMenu.emojiObj.name && contextMenu.emojiObj.name.length > 0
+            onClicked: {
+                if (contextMenu.emojiObj && contextMenu.emojiObj.name && contextMenu.emojiObj.name.length > 0) {
+                    clipboard.content = contextMenu.emojiObj.name
+                    showPasteTemporaryMessage(i18n("Copied: %1 (%2)", contextMenu.emojiObj.name, contextMenu.emoji))
+                } else {
+                    clipboard.content = contextMenu.emoji
+                    showPasteTemporaryMessage(i18n("Copied: %1", contextMenu.emoji))
+                }
+            }
+        }
+
+        PC3.MenuItem {
+            text: isFavorite(contextMenu.emoji) ? i18n("Unfavorite Emoji") : i18n("Favorite Emoji")
+            icon.name: isFavorite(contextMenu.emoji) ? "bookmarks" : "bookmarks-bookmarked"
+            onClicked: {
+                toggleFavoriteEmoji(contextMenu.emojiObj)
+            }
+        }
+    }
+
+    PC3.Menu {
+        id: recentContextMenu
+        PC3.MenuItem {
+            text: i18n("Clear Recent Emojis")
+            icon.name: "edit-clear"
+            onClicked: {
+                clearRecentEmojis()
+                showSearchTemporaryMessage(i18n("Cleared recent emojis"))
+            }
+        }
+    }
+
+    PC3.Menu {
+        id: favoritesContextMenu
+        PC3.MenuItem {
+            text: i18n("Clear Favorite Emojis")
+            icon.name: "edit-clear"
+            onClicked: {
+                clearFavoriteEmojis()
+                showSearchTemporaryMessage(i18n("Cleared favorite emojis"))
+            }
+        }
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Escape]
+        context: Qt.ApplicationShortcut
+        onActivated: {
+            if (fullRoot.plasmoidItem) {
+                fullRoot.plasmoidItem.expanded = false
+            }
+        }
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+Return", "Ctrl+Enter"]
+        context: Qt.ApplicationShortcut
+        enabled: true
+        onActivated: {
+            if (!plasmoid.configuration.KeyboardNavigation) return
+            if (typeof getCurrentFocusedEmoji === "function") {
+                var currentEmoji = getCurrentFocusedEmoji();
+                if (currentEmoji && currentEmoji.emoji) {
+                    handleEmojiSelected(currentEmoji.emoji, true);
+                }
+            }
+        }
+    }
+}

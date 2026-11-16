@@ -1,0 +1,13 @@
+tries_path = "~/Projects"
+editor = "nvim" # Optional: code, nvim, hx, etc.
+transparent_background = true # optional, default is true
+
+# ui configuration
+show_right_panel = true # optional, default is true
+right_panel_width = 25 # optional, right panel width in percentage (20-80)
+show_disk = true # optional, default is true
+show_preview = true # optional, default is true
+show_legend = true # optional, default is true
+
+# Theme configuration
+theme = "Nord"

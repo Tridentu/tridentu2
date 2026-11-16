@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+
+  <group name="General">
+    <entry name="isEnabled" type="Bool">
+      <default>true</default>
+    </entry>
+    <!-- frame, top, bottom, left, right, top+bottom, left+right, center, center-h, background, background+frame, diagonal, diagonal-reverse, diagonal-cross -->
+    <entry name="colorMode" type="String">
+      <default>background</default>
+    </entry>
+    <!-- -1 = auto from theme, 0+ = manual px value -->
+    <entry name="borderRadius" type="Int">
+      <default>0</default>
+    </entry>
+    <!-- true = read border size from theme SVG margins, false = use manual borderWidth -->
+    <entry name="autoBorderWidth" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="borderWidth" type="Int">
+      <default>2</default>
+    </entry>
+    <!-- Separate border width for custom minimized mode (-1 = Auto from theme) -->
+    <entry name="minimizedAutoBorderWidth" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="minimizedBorderWidth" type="Int">
+      <default>2</default>
+    </entry>
+    <entry name="backgroundOpacity" type="Double">
+      <default>0.55</default>
+    </entry>
+    <!-- Focused window mode: hide/background/custom -->
+    <entry name="focusedMode" type="String">
+      <default>background</default>
+    </entry>
+    <entry name="focusedColorMode" type="String">
+      <default></default>
+    </entry>
+    <entry name="focusedAutoBorderWidth" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="focusedBorderWidth" type="Int">
+      <default>2</default>
+    </entry>
+    <entry name="focusedOpacity" type="Double">
+      <default>-1</default>
+    </entry>
+    <entry name="focusedBorderRadius" type="Int">
+      <default>-1</default>
+    </entry>
+    <!-- Plasma decoration per state: -1=default, -2=hide all, 0-15=border bitmask -->
+    <entry name="plasmaFocusDecoration" type="Int">
+      <default>-1</default>
+    </entry>
+    <entry name="plasmaNormalDecoration" type="Int">
+      <default>-1</default>
+    </entry>
+    <entry name="plasmaHoverDecoration" type="Int">
+      <default>-1</default>
+    </entry>
+    <entry name="minimizedOpacity" type="Double">
+      <default>-1</default>
+    </entry>
+    <entry name="minimizedBorderRadius" type="Int">
+      <default>-1</default>
+    </entry>
+    <!-- Hover window mode: normal/hide/background/custom -->
+    <entry name="hoverMode" type="String">
+      <default>normal</default>
+    </entry>
+    <entry name="hoverColorMode" type="String">
+      <default></default>
+    </entry>
+    <entry name="hoverAutoBorderWidth" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="hoverBorderWidth" type="Int">
+      <default>2</default>
+    </entry>
+    <entry name="hoverOpacity" type="Double">
+      <default>-1</default>
+    </entry>
+    <entry name="hoverBorderRadius" type="Int">
+      <default>-1</default>
+    </entry>
+    <!-- always: color pinned+running, runningOnly: only when window is open -->
+    <entry name="pinnedBehavior" type="String">
+      <default>runningOnly</default>
+    </entry>
+    <!-- Nyan Cat rainbow effect -->
+    <entry name="rainbowSpeed" type="Double">
+      <default>3.0</default>
+    </entry>
+    <!-- flat, wave, original -->
+    <entry name="rainbowStyle" type="String">
+      <default>wave</default>
+    </entry>
+    <!-- Animation update interval in ms (higher = less CPU, lower = smoother) -->
+    <entry name="rainbowFps" type="Int">
+      <default>150</default>
+    </entry>
+    <!-- Hide widget icon from panel (visible only in Edit Mode) -->
+    <entry name="hideWidget" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- normal, hide, dim, desaturate, custom -->
+    <entry name="minimizedMode" type="String">
+      <default>normal</default>
+    </entry>
+    <!-- Custom color mode for minimized windows (empty = same as normal) -->
+    <entry name="minimizedColorMode" type="String">
+      <default></default>
+    </entry>
+    <!-- Whether to also dim overlay when using custom minimized mode -->
+    <entry name="minimizedDim" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- Whether to desaturate overlay when using custom minimized mode -->
+    <entry name="minimizedDesaturate" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- grayscale or partial (HSL, keeps hue) -->
+    <entry name="desaturationStyle" type="String">
+      <default>grayscale</default>
+    </entry>
+    <!-- Soften colors: tint toward theme brightness -->
+    <entry name="softenColors" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- Show segment dots for grouped windows -->
+    <entry name="showWindowCount" type="Bool">
+      <default>true</default>
+    </entry>
+    <!-- JSON: { "appId": "#rrggbb", ... } -->
+    <entry name="appColorMap" type="String">
+      <default>{}</default>
+    </entry>
+    <!-- Auto color from icon: global toggle -->
+    <entry name="autoColorEnabled" type="Bool">
+      <default>false</default>
+    </entry>
+    <!-- JSON: { "appId": { "color": "#rrggbb", "lastSeen": 1234567890 } } -->
+    <entry name="autoColorCache" type="String">
+      <default>{}</default>
+    </entry>
+    <!-- JSON array of appIds excluded from auto color: ["appId1", "appId2"] -->
+    <entry name="autoColorSkippedApps" type="String">
+      <default>[]</default>
+    </entry>
+  </group>
+</kcfg>

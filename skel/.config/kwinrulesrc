@@ -1,0 +1,9 @@
+[General]
+count=1
+rules=d5735ae6-c980-4a7c-840b-acab9a9b293a
+
+[d5735ae6-c980-4a7c-840b-acab9a9b293a]
+Description=Zen Browser Find Bar Fix
+fsplevelrule=2
+wmclass=zen
+wmclassmatch=1

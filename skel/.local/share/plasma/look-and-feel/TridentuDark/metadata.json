@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "tridentugroup@gmail.com",
+                "Name": "Tridentu Group"
+            }
+        ],
+        "Description": "Tridentu's dark theme.",
+        "Id": "TridentuDark",
+        "License": "BSD",
+        "Name": "Tridentu Dark",
+        "Website": "https://tridentu.github.io"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;",
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-MainScript": "default"
+}

@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "tridentugroup@gmail.com",
+                "Name": "Tridentu Group"
+            }
+        ],
+        "Description": "Theme based on the Nothing OS aesthetic.",
+        "Id": "Void",
+        "License": "BSD",
+        "Name": "Void",
+        "Website": "https://tridentu.github.io"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;",
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-MainScript": "default"
+}

@@ -1,0 +1,11 @@
+[DiscoverUI]
+appsListPageSorting=276
+
+[FlatpakSources]
+Sources=flathub
+
+[ResourcesModel]
+currentApplicationBackend=flatpak-backend
+
+[Software]
+UseOfflineUpdates=true

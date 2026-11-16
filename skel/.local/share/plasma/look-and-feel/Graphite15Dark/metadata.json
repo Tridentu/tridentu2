@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "tridentugroup@gmail.com",
+                "Name": "Tridentu Group"
+            }
+        ],
+        "Description": "Tridentu's take on vinceliuice's Graphite theme.",
+        "Id": "Graphite15Dark",
+        "License": "BSD",
+        "Name": "Graphite 1.5 (Dark)",
+        "Website": "https://tridentu.github.io"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;",
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-MainScript": "default"
+}

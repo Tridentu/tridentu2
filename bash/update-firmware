@@ -1,0 +1,29 @@
+#!/bin/bash
+# Self-Initializing Git Firmware Downloader for Tridentu 2
+set -e
+
+REPO_DIR="/var/src/linux-firmware"
+SYS_FIRMWARE="/usr/lib/firmware"
+
+echo "=== Starting Git Firmware Downloader ==="
+
+# 1. Automatically initialize and clone if the project doesn't exist yet
+if [ ! -d "$REPO_DIR/.git" ]; then
+    echo "First-time setup detected. Initializing repository..."
+    sudo mkdir -p "$REPO_DIR"
+    sudo git clone --depth 1 git://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git "$REPO_DIR"
+fi
+
+# 2. Navigate to the local repository path
+cd "$REPO_DIR"
+
+# 3. Fetch only new or changed files from upstream kernel.org
+echo "Checking Git upstream for driver updates..."
+sudo git pull origin main
+
+# 4. Deploy all files universally to your system
+echo "Deploying absolute universal hardware support..."
+sudo mkdir -p "$SYS_FIRMWARE"
+sudo ./copy-firmware.sh "$SYS_FIRMWARE" 2>/dev/null
+
+echo "=== Success: System updated for ALL machines ==="

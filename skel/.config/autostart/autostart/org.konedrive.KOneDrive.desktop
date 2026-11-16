@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KOneDrive
+Comment=OneDrive for KDE, in the system tray
+Exec=/bin/konedrive --background
+Icon=folder-cloud
+Terminal=false
+X-GNOME-Autostart-enabled=true

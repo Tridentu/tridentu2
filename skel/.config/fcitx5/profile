@@ -1,0 +1,53 @@
+[Groups/0]
+# Group Name
+Name=Default
+# Layout
+Default Layout=us
+# Default Input Method
+DefaultIM=keyboard-gr
+
+[Groups/0/Items/0]
+# Name
+Name=keyboard-us
+# Layout
+Layout=
+
+[Groups/0/Items/1]
+# Name
+Name=keyboard-gr
+# Layout
+Layout=
+
+[Groups/0/Items/2]
+# Name
+Name=m17n_ja_trycode
+# Layout
+Layout=
+
+[Groups/0/Items/3]
+# Name
+Name=keyboard-us-cz_sk_pl_de_es_fi_sv
+# Layout
+Layout=
+
+[Groups/0/Items/4]
+# Name
+Name=keyboard-fr
+# Layout
+Layout=
+
+[Groups/0/Items/5]
+# Name
+Name=anthy
+# Layout
+Layout=
+
+[Groups/0/Items/6]
+# Name
+Name=pinyin
+# Layout
+Layout=
+
+[GroupOrder]
+0=Default
+

@@ -1,0 +1,3 @@
+[externally-managed]
+Error=Tridentu 2 1.5 and above no longer use pip for python packages. To install CLI applications globally, please use 'pipx install'. For development, use 'python3 -m venv'.
+

@@ -1,0 +1,22 @@
+{
+    "KPlugin": {
+        "Name": "Smart Panels",
+        "Description": "Automatically show your panels during key actions (Switching Desktops / KRunner / Application Launcher).",
+        "Icon": "preferences-system-windows",
+        
+        "Authors": [
+            {
+                "Email": "134670047+kadisonm@users.noreply.github.com",
+                "Name": "Kadison McLellan"
+            }
+        ],
+        "Id": "myscript",
+        "Version": "1.0",
+        "License": "GPLv3",
+        "Website": "https://github.com/kadisonm/kwin-smart-panels"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js",
+    "KPackageStructure": "KWin/Script",
+    "X-KDE-ConfigModule": "kwin/effects/configs/kcm_kwin4_genericscripted"
+}

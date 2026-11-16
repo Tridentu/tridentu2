@@ -1,0 +1,122 @@
+// This configuration is merged with the default vicinae configuration file, which you can obtain by running the `vicinae config default` command.
+// Every item defined in this file takes precedence over the values defined in the default config or any other imported file.
+//
+// You can make manual edits to this file, however you should keep in mind that this file may be written to by vicinae when a configuration change is made through the GUI.
+// When that happens, any custom comments or formatting will be lost.
+//
+// If you want to maintain a configuration file with your own comments and formatting, you should create a separate file and add it to the 'imports' array.
+//
+// Learn more about configuration at https://docs.vicinae.com/config
+
+{
+   "$schema": "https://vicinae.com/schemas/config.json",
+   "close_on_focus_loss": true,
+   "escape_key_behavior": "",
+   "favicon_service": "google",
+   "font": {
+      "rendering": "native",
+      "normal": {
+         "family": "Cabin Medium",
+         "size": 12
+      }
+   },
+   "theme": {
+      "light": {
+         "name": "nord",
+         "icon_theme": "Papirus"
+      },
+      "dark": {
+         "name": "noctalia"
+      }
+   },
+   "telemetry": {
+      "system_info": false
+   },
+   "launcher_window": {
+      "compact_mode": {
+         "enabled": true
+      }
+   },
+   "providers": {
+      "@FredrikMWold/store.vicinae.npm": {
+         "preferences": {
+            "packageManager": "pnpm"
+         }
+      },
+      "@Gelei/store.vicinae.bluetooth": {
+         "preferences": {
+            "connectionToggleable": true
+         }
+      },
+      "@c4n4m1/store.vicinae.zoxide-recent-directories": {
+         "preferences": {
+            "application": "org.kde.dolphin.desktop",
+            "defaultFilter": "all",
+            "alternativeApplication": "org.kde.konsole.desktop"
+         }
+      },
+      "@dagimg-dot/store.vicinae.player-pilot": {
+         "preferences": {
+            "playerctl-players": "%any"
+         }
+      },
+      "@dagimg-dot/store.vicinae.wifi-commander": {
+         "preferences": {
+            "network-cli-tool": "nmcli"
+         }
+      },
+      "@fredrikmwold/store.vicinae.hyprland-monitors": {
+         "preferences": {
+            "hyprland-config-path": "~/.config/hypr/hyprland.conf",
+            "vicinae-monitors-config-path": "~/.config/hypr",
+            "persist-changes": true
+         }
+      },
+      "@knoopx/store.vicinae.firefox": {
+         "preferences": {
+            "profile_dir": ".zen/firefox/"
+         }
+      },
+      "@sei40kr/store.vicinae.wikipedia": {
+         "preferences": {
+            "viewType": "grid"
+         }
+      },
+      "calculator": {
+         "preferences": {
+            "backend": "qalculate"
+         }
+      },
+      "core": {
+         "entrypoints": {
+            "forget-telemetry": {
+               "enabled": true
+            },
+            "search-builtin-icons": {
+               "enabled": true
+            }
+         }
+      },
+      "scripts": {
+         "preferences": {
+            "customDirs": []
+         }
+      },
+      "snippets": {
+         "preferences": {
+            "enabled": true,
+            "undo": true,
+            "layout": "",
+            "prePasteDelay": "0",
+            "keyDelay": "2"
+         }
+      },
+      "system": {
+         "entrypoints": {
+            "browse-apps": {
+               "enabled": true
+            }
+         }
+      }
+   }
+}

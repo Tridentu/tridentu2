@@ -1,0 +1,7 @@
+[General]
+char=33
+rtl=false
+selectedFont=Cabin,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
+
+[UiSettings]
+ColorScheme=BreezeArctic

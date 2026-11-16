@@ -1,0 +1,10 @@
+[aliases.help-zsh]
+command = "man zsh"
+description = "Zsh help information."
+
+[shell]
+
+[logging]
+
+[update]
+check = true

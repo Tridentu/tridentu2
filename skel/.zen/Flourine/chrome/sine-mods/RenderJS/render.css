@@ -1,0 +1,91 @@
+/* === ZEN WORKSPACE SWITCHER — FAN (JS VERSION, FINAL) === */
+@media (-moz-pref("render.workspace.fan")) {
+
+  #zen-workspaces-button {
+    position: relative !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+
+    background-color: color-mix(in srgb, var(--tab-selected-bgcolor) 50%, transparent) !important;
+
+    overflow: visible !important;
+    z-index: 50 !important;
+  }
+
+  #zen-workspaces-button::before {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    pointer-events: auto;
+  }
+
+  /* base button */
+  #zen-workspaces-button > toolbarbutton {
+    position: absolute !important;
+    width: 32px !important;
+    height: 32px !important;
+
+    background: transparent !important;
+    pointer-events: auto !important;
+
+    transform: translate(0, 0) scale(0.85);
+    opacity: 0;
+
+    transition:
+      transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.25s ease,
+      filter 0.3s ease !important;
+
+    z-index: 5 !important;
+  }
+
+  /* active workspace always visible */
+  #zen-workspaces-button > toolbarbutton[active="true"] {
+    position: relative !important;
+    transform: scale(1) !important;
+    opacity: 1 !important;
+    z-index: 6 !important;
+  }
+
+  /* fan open state */
+  #zen-workspaces-button:hover > toolbarbutton {
+    opacity: 1 !important;
+  }
+
+  /* collapse fade */
+  #zen-workspaces-button:not(:hover) > toolbarbutton:not([active="true"]) {
+    opacity: 0 !important;
+  }
+
+  /* icon styling */
+  #zen-workspaces-button img.zen-workspace-icon {
+    width: 14px !important;
+    height: 14px !important;
+    transform: scale(1);
+    transition: transform 0.15s ease !important;
+  }
+  
+  #zen-workspaces-button toolbarbutton:hover img,
+  #zen-workspaces-button toolbarbutton[active="true"] img {
+    transform: scale(1.3);
+  }
+
+  /* glow */
+  #zen-workspaces-button:hover > toolbarbutton {
+    filter: drop-shadow(
+      0 0 5px color-mix(in srgb, var(--tab-selected-bgcolor) 55%, transparent)
+    );
+  }
+
+  /* kill dots always (fan uses icons only) */
+  #zen-workspaces-button[icons-overflow="true"] > toolbarbutton::after {
+    opacity: 0 !important;
+    display: none !important;
+  }
+}

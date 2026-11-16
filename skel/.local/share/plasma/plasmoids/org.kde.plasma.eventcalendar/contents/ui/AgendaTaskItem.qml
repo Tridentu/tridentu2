@@ -1,0 +1,203 @@
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents3
+
+import "LocaleFuncs.js" as LocaleFuncs
+import "Shared.js" as Shared
+
+LinkRect {
+	id: agendaTaskItem
+	readonly property int taskItemIndex: index
+	Layout.fillWidth: true
+	implicitWidth: contents.implicitWidth // Not childrenRect: the contents follow the width (binding loop)
+	implicitHeight: contents.implicitHeight
+
+	readonly property bool taskIsOverdue: !!model.due && !model.isCompleted && model.dueEndTime < timeModel.currentTime
+
+	property alias isEditing: editTaskForm.active
+	clickable: !isEditing
+	function taskAccessibleDescription() {
+		var parts = []
+		if (eventTimestamp) {
+			parts.push(i18n("Due %1", eventTimestamp))
+		}
+		if (taskIsOverdue) {
+			parts.push(i18n("Overdue"))
+		}
+		return parts.join(". ")
+	}
+
+	readonly property string eventTimestamp: {
+		if (model.due) {
+			var dueDateTime = model.dueDateTime
+			if (!(dueDateTime instanceof Date)) {
+				dueDateTime = new Date(dueDateTime)
+			}
+			if (!(dueDateTime instanceof Date) || isNaN(dueDateTime.getTime())) {
+				return ''
+			}
+			if (model.due.indexOf('T00:00:00.000Z') !== -1) {
+				// Due at end of day
+				var shortDateFormat = i18nc("short month+date format", "MMM d")
+				return Qt.formatDateTime(dueDateTime, shortDateFormat)
+			} else {
+				// Due at specific time
+				return LocaleFuncs.formatEventDateTime(dueDateTime, {
+					clock24h: appletConfig.clock24h,
+				})
+			}
+		} else {
+			return ''
+		}
+	}
+
+	//---
+	RowLayout {
+		id: contents
+		anchors.left: parent.left
+		anchors.right: parent.right
+		spacing: 4 * Screen.devicePixelRatio
+
+		PlasmaComponents3.CheckBox {
+			id: taskCheckBox
+			Layout.alignment: Qt.AlignTop
+			visible: !editTaskForm.visible
+			checked: model.isCompleted
+			activeFocusOnTab: visible && enabled
+			Accessible.name: model.title || i18n("Task")
+			Accessible.description: agendaTaskItem.taskAccessibleDescription()
+			Accessible.checkable: true
+			Accessible.checked: checked
+
+			onToggled: {
+				var task = tasks.get(taskItemIndex)
+				var args = {
+					status: checked ? 'completed' : 'needsAction'
+				}
+				eventModel.setEventProperties(task.calendarId, task.id, args)
+			}
+		}
+
+		ColumnLayout {
+			id: taskColumn
+			Layout.alignment: Qt.AlignTop
+			Layout.fillWidth: true
+			spacing: 0
+
+			PlasmaComponents3.Label {
+				id: taskTitle
+				text: model.title
+				color: Kirigami.Theme.textColor
+				font.family: appletConfig.eventFont.family
+				font.pointSize: appletConfig.eventFont.pointSize
+				visible: !editTaskForm.visible
+				Layout.fillWidth: true
+
+				// The Following doesn't seem to be applicable anymore (left comment just in case).
+				// Wrapping causes reflow, which causes scroll to selection to miss the selected date
+				// since it reflows after updateUI/scrollToDate is done.
+				wrapMode: Text.Wrap
+			}
+
+			RowLayout {
+				id: taskDue
+				readonly property bool showProperty: !!model.due
+				visible: showProperty && !editTaskForm.visible
+				spacing: Kirigami.Units.smallSpacing
+
+				Kirigami.Icon {
+					source: "view-task"
+					Layout.preferredHeight: taskDueLabel.implicitHeight
+					Layout.preferredWidth: taskDueLabel.implicitHeight
+				}
+				PlasmaComponents3.Label {
+					id: taskDueLabel
+					text: eventTimestamp
+					color: taskIsOverdue ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+					opacity: taskIsOverdue ? 1 : 0.75
+					font.family: appletConfig.eventFont.family
+					font.pointSize: appletConfig.eventFont.pointSize
+					font.weight: taskIsOverdue ? Font.Bold : Font.Normal
+				}
+			}
+
+			Item {
+				id: taskNoteSpacing
+				visible: taskNotes.visible
+				implicitHeight: 4 * Screen.devicePixelRatio
+			}
+
+			PlasmaComponents3.Label {
+				id: taskNotes
+				readonly property bool showProperty: plasmoid.configuration.agendaShowEventDescription && text
+				visible: showProperty && !editTaskForm.visible
+				text: Shared.renderText(model.notes)
+				color: Kirigami.Theme.textColor
+				opacity: 0.75
+				font.family: appletConfig.eventFont.family
+				font.pointSize: appletConfig.eventFont.pointSize
+				Layout.fillWidth: true
+				wrapMode: Text.Wrap // See warning at taskTitle.wrapMode
+
+				linkColor: Kirigami.Theme.highlightColor
+				onLinkActivated: function(link) { Shared.openExternalUrl(link) }
+				MouseArea {
+					anchors.fill: parent
+					acceptedButtons: Qt.NoButton // we don't want to eat clicks on the Text
+					cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
+				}
+			}
+
+			Item {
+				id: taskEditorSpacing
+				visible: editTaskForm.visible
+				implicitHeight: 4 * Screen.devicePixelRatio
+			}
+
+			EditTaskForm {
+				id: editTaskForm
+				Layout.fillWidth: true
+			}
+
+		} // taskColumn
+	}
+
+	onLoadContextMenu: function(contextMenu) {
+		var menuItem
+		var task = tasks.get(taskItemIndex)
+
+		menuItem = contextMenu.newMenuItem()
+		menuItem.text = i18n("Edit")
+		menuItem.icon.name = "edit-rename"
+		menuItem.enabled = task.canEdit
+		menuItem.clicked.connect(function() {
+			editTaskForm.active = !editTaskForm.active
+			agendaScrollView.positionViewAtTask(agendaItemIndex, taskItemIndex)
+		})
+		contextMenu.addMenuItem(menuItem)
+
+		var deleteMenu = contextMenu.newSubMenu()
+		deleteMenu.title = i18n("Delete Event")
+		deleteMenu.icon.name = "delete"
+		menuItem = deleteMenu.newMenuItem()
+		menuItem.text = i18n("Confirm Deletion")
+		menuItem.icon.name = "delete"
+		menuItem.enabled = task.canEdit
+		menuItem.clicked.connect(function() {
+			logger.debug('eventModel.deleteTask', task.calendarId, task.id)
+			eventModel.deleteEvent(task.calendarId, task.id)
+		})
+		deleteMenu.addMenuItem(menuItem)
+
+		menuItem = contextMenu.newMenuItem()
+		menuItem.text = i18n("Edit in browser")
+		menuItem.icon.name = "internet-web-browser"
+		menuItem.enabled = !!task.htmlLink
+		menuItem.clicked.connect(function() {
+			Shared.openExternalUrl(task.htmlLink)
+		})
+		contextMenu.addMenuItem(menuItem)
+	}
+}

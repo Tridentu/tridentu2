@@ -1,4 +1,3 @@
-
 set -o shwordsplit
 
 as_root()
@@ -9,15 +8,27 @@ as_root()
   fi
 }
 
-export  as_root
+export as_root
 
+source .zshenv
+export PATH="/usr/bin"
 export PATH="$PATH:/usr/local/bin/:/usr/local/go/bin"
 export PATH="$PATH:/opt/rustc/bin"
 export PATH="$PATH:$HOME/Applications"
-export PATH="$PATH:$HOME/.config/rofi/scripts"
-export ZSH_THEME="robbyrussell"
+export PATH="$PATH:$HOME/.local/bin"
+export PATH="$PATH:/opt/qt6/bin"
 export EDITOR=nano
+export ZSH_THEME="starship"
+export ZSH_TMUX_AUTOSTART=false
 
+
+
+run_installer() {
+   cd ~/tridentuinstall 
+   sudo ./tridentuinstall
+}
+
+alias install-tridentu="run_installer"
 
 zstyle ':omz:plugins:eza' 'dirs-first' yes
 zstyle ':omz:plugins:eza' 'git-status' yes
@@ -30,5 +41,18 @@ zstyle ':omz:plugins:eza' 'time-style' '+%Y-%m-%d  %I:%M %P'
 zstyle ':omz:plugins:eza' 'hyperlink' yes
 
 
+
 source zshroot/index.zsh
+
+
 clear
+
+
+
+# pnpm
+export PNPM_HOME='/home/tridentulive/.local/share/pnpm'
+case ":$PATH:" in
+  *":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+# pnpm end

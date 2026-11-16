@@ -1,0 +1,13 @@
+[Common]
+SunkenEffect=true
+
+[Style]
+KTextEditDrawFrame=true
+LineEditFocusAnimation=LFA_WIPE
+ScrollBarAddLineButtons=1
+ScrollBarSubLineButtons=1
+TabBarAltStyle=true
+TabUseBrighterCloseIcon=true
+ToolBarDrawItemSeparator=true
+UnifiedTabBarKonsole=true
+WidgetToolBarShadow=true

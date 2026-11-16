@@ -1,0 +1,18 @@
+[Desktop Entry]
+Comment[en_US]=
+Comment=
+Exec=/home/tridentulive/Macros/generate-places.py
+GenericName[en_US]=Generate Places Entries
+GenericName=Generate Places Entries
+Icon=text-x-python3
+MimeType=
+Name[en_US]=generate-places.py
+Name=generate-places.py
+Path=
+StartupNotify=true
+Terminal=false
+TerminalOptions=
+Type=Application
+X-KDE-AutostartScript=true
+X-KDE-SubstituteUID=false
+X-KDE-Username=

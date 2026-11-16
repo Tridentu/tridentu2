@@ -1,0 +1,24 @@
+[General]
+AskResource=false
+AutoStart=true
+Backend=FileResources
+CmdXTerm=konsole --noclose -p tabtitle=%t -e ${SHELL:-sh} -c %c
+DisabledColour=216,222,233
+EmailCopyToKMail=true
+ExpiredColour=180,142,173
+HolidayRegion=us_en-us
+MessageBackgroundColour=236,239,244
+MessageFont=Cabin,16,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
+MessageForegroundColour=46,52,64
+RunMode=Auto
+Version=3.12.2
+
+[Notification Messages]
+ConfirmAlarmDeletion=true
+EmailQueuedNotify=true
+QuitWarn=
+
+[View]
+DateNavigatorTop=true
+ShowDateNavigator=false
+ShowResources=false

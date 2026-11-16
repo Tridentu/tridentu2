@@ -1,0 +1,290 @@
+/* Catppuccin Frappe Red userContent.css*/
+
+@media (prefers-color-scheme: dark) {
+
+    /* Common variables affecting all pages */
+    @-moz-document url-prefix("about:") {
+        :root {
+            --in-content-page-color: #c6d0f5 !important;
+            --color-accent-primary: #e78284 !important;
+            --color-accent-primary-hover: rgb(235, 153, 154) !important;
+            --color-accent-primary-active: rgb(231, 154, 131) !important;
+            background-color: #303446 !important;
+            --in-content-page-background: #303446 !important;
+        }
+
+    }
+
+    /* Variables and styles specific to about:newtab and about:home */
+    @-moz-document url("about:newtab"), url("about:home") {
+
+        :root {
+            --newtab-background-color: #303446 !important;
+            --newtab-background-color-secondary: #414559 !important;
+            --newtab-element-hover-color: #414559 !important;
+            --newtab-text-primary-color: #c6d0f5 !important;
+            --newtab-wordmark-color: #c6d0f5 !important;
+            --newtab-primary-action-background: #e78284 !important;
+        }
+
+        .icon {
+            color: #e78284 !important;
+        }
+
+        .search-wrapper .logo-and-wordmark .logo {
+            background: url("zen-logo-frappe.svg"), url("https://raw.githubusercontent.com/IAmJafeth/zen-browser/main/themes/Frappe/Red/zen-logo-frappe.svg") no-repeat center !important;
+            display: inline-block !important;
+            height: 82px !important;
+            width: 82px !important;
+            background-size: 82px !important;
+        }
+
+        @media (max-width: 609px) {
+            .search-wrapper .logo-and-wordmark .logo {
+                background-size: 64px !important;
+                height: 64px !important;
+                width: 64px !important;
+            }
+        }
+
+        .card-outer:is(:hover, :focus, .active):not(.placeholder) .card-title {
+            color: #e78284 !important;
+        }
+
+        .top-site-outer .search-topsite {
+            background-color: #8caaee !important;
+        }
+
+        .compact-cards .card-outer .card-context .card-context-icon.icon-download {
+            fill: #a6d189 !important;
+        }
+    }
+
+    /* Variables and styles specific to about:preferences */
+    @-moz-document url-prefix("about:preferences") {
+        :root {
+            --zen-colors-tertiary: #292c3c !important;
+            --in-content-text-color: #c6d0f5 !important;
+            --link-color: #e78284 !important;
+            --link-color-hover: rgb(235, 153, 154) !important;
+            --zen-colors-primary: #414559 !important;
+            --in-content-box-background: #414559 !important;
+            --zen-primary-color: #e78284 !important;
+        }
+
+        groupbox , moz-card{
+            background: #303446 !important;
+        }
+
+        button,
+        groupbox menulist {
+            background: #414559 !important;
+            color: #c6d0f5 !important;
+        }
+
+        .main-content {
+            background-color: #232634 !important;
+        }
+
+        .identity-color-blue {
+            --identity-tab-color: #8aadf4 !important;
+            --identity-icon-color: #8aadf4 !important;
+        }
+
+        .identity-color-turquoise {
+            --identity-tab-color: #8bd5ca !important;
+            --identity-icon-color: #8bd5ca !important;
+        }
+
+        .identity-color-green {
+            --identity-tab-color: #a6da95 !important;
+            --identity-icon-color: #a6da95 !important;
+        }
+
+        .identity-color-yellow {
+            --identity-tab-color: #eed49f !important;
+            --identity-icon-color: #eed49f !important;
+        }
+
+        .identity-color-orange {
+            --identity-tab-color: #f5a97f !important;
+            --identity-icon-color: #f5a97f !important;
+        }
+
+        .identity-color-red {
+            --identity-tab-color: #ed8796 !important;
+            --identity-icon-color: #ed8796 !important;
+        }
+
+        .identity-color-pink {
+            --identity-tab-color: #f5bde6 !important;
+            --identity-icon-color: #f5bde6 !important;
+        }
+
+        .identity-color-purple {
+            --identity-tab-color: #c6a0f6 !important;
+            --identity-icon-color: #c6a0f6 !important;
+        }
+    }
+
+    /* Variables and styles specific to about:addons */
+    @-moz-document url-prefix("about:addons") {
+        :root {
+            --zen-dark-color-mix-base: #292c3c !important;
+            --background-color-box: #303446 !important;
+        }
+    }
+
+    /* Variables and styles specific to about:protections */
+    @-moz-document url-prefix("about:protections") {
+        :root {
+            --zen-primary-color: #303446 !important;
+            --social-color: #ca9ee6 !important;
+            --coockie-color: #99d1db !important;
+            --fingerprinter-color: #e5c890 !important;
+            --cryptominer-color: #babbf1 !important;
+            --tracker-color: #a6d189 !important;
+            --in-content-primary-button-background-hover: rgb(92, 99, 124) !important;
+            --in-content-primary-button-text-color-hover: #c6d0f5 !important;
+            --in-content-primary-button-background: #51576d !important;
+            --in-content-primary-button-text-color: #c6d0f5 !important;
+        }
+
+
+        .card {
+            background-color: #414559 !important;
+        }
+    }
+}
+
+
+/* Catppuccin Latte Red userChrome.css*/
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --zen-colors-primary: #ccd0da !important;
+        --zen-primary-color: #d20f39 !important;
+        --zen-colors-secondary: #ccd0da !important;
+        --zen-colors-tertiary: #e6e9ef !important;
+        --zen-colors-border: #d20f39 !important;
+        --toolbarbutton-icon-fill: #d20f39 !important;
+        --lwt-text-color: #4c4f69 !important;
+        --toolbar-field-color: #4c4f69 !important;
+        --tab-selected-textcolor: rgb(143, 47, 81) !important;
+        --toolbar-field-focus-color: #4c4f69 !important;
+        --toolbar-color: #4c4f69 !important;
+        --newtab-text-primary-color: #4c4f69 !important;
+        --arrowpanel-color: #4c4f69 !important;
+        --arrowpanel-background: #eff1f5 !important;
+        --sidebar-text-color: #4c4f69 !important;
+        --lwt-sidebar-text-color: #4c4f69 !important;
+        --lwt-sidebar-background-color: #dce0e8 !important;
+        --toolbar-bgcolor: #ccd0da !important;
+        --newtab-background-color: #eff1f5 !important;
+        --zen-themed-toolbar-bg: #e6e9ef !important;
+        --zen-main-browser-background: #e6e9ef !important;
+        --toolbox-bgcolor-inactive: #e6e9ef !important;
+    }
+
+    #permissions-granted-icon {
+    color: #e6e9ef !important;
+    }
+
+    .sidebar-placesTree {
+        background-color: #eff1f5 !important;
+    }
+
+    #zen-workspaces-button {
+    background-color: #eff1f5 !important;
+    }
+
+    #TabsToolbar {
+    background-color: #e6e9ef !important;
+    }
+
+    .urlbar-background {
+        background-color: #eff1f5 !important;
+    }
+
+    .content-shortcuts {
+        background-color: #eff1f5 !important;
+        border-color: #d20f39 !important;
+    }
+
+    .urlbarView-url {
+        color: #d20f39 !important;
+    }
+
+    #zenEditBookmarkPanelFaviconContainer {
+    background: #dce0e8 !important;
+    }
+
+    #zen-media-controls-toolbar {
+    & #zen-media-progress-bar {
+        &::-moz-range-track {
+            background: #ccd0da !important;
+        }
+    }
+    }
+
+    toolbar .toolbarbutton-1 {
+        &:not([disabled]) {
+            &:is([open], [checked])
+            > :is(
+                .toolbarbutton-icon,
+                .toolbarbutton-text,
+                .toolbarbutton-badge-stack
+            ) {
+                fill: #dce0e8;
+            }
+        }
+    }
+
+    .identity-color-blue {
+        --identity-tab-color: #1e66f5 !important;
+        --identity-icon-color: #1e66f5 !important;
+    }
+
+    .identity-color-turquoise {
+        --identity-tab-color: #179299 !important;
+        --identity-icon-color: #179299 !important;
+    }
+
+    .identity-color-green {
+        --identity-tab-color: #40a02b !important;
+        --identity-icon-color: #40a02b !important;
+    }
+
+    .identity-color-yellow {
+        --identity-tab-color: #df8e1d !important;
+        --identity-icon-color: #df8e1d !important;
+    }
+
+    .identity-color-orange {
+        --identity-tab-color: #fe640b !important;
+        --identity-icon-color: #fe640b !important;
+    }
+
+    .identity-color-red {
+        --identity-tab-color: #d20f39 !important;
+        --identity-icon-color: #d20f39 !important;
+    }
+
+    .identity-color-pink {
+        --identity-tab-color: #ea76cb !important;
+        --identity-icon-color: #ea76cb !important;
+    }
+
+    .identity-color-purple {
+        --identity-tab-color: #8839ef !important;
+        --identity-icon-color: #8839ef !important;
+    }
+
+    hbox#titlebar {
+        background-color: #e6e9ef !important;
+    }
+
+    #zen-appcontent-navbar-container {
+    background-color: #e6e9ef !important;
+    }
+}

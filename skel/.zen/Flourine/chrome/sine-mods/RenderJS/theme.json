@@ -1,0 +1,19 @@
+{
+  "id": "RenderJS",
+  "author": "sehaz",
+  "homepage": "https://github.com/SehajveerSingh2005/render.js",
+  "name": "Render.js",
+  "description": "Makes Zen feel alive.",
+  "style": {
+    "chrome": "userChrome.css"
+  },
+  "scripts": {
+    "workspace.uc.mjs": {
+      "include": ["chrome://browser/content/browser.xhtml"]
+    }
+  },
+  "version": "1.0",
+  "createdAt": "2026-04-12",
+  "updatedAt": "2026-04-12",
+  "fork": ["zen"]
+}

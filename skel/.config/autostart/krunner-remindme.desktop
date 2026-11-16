@@ -1,0 +1,6 @@
+[Desktop Entry]
+Exec="/usr/lib/libexec/kf6/krunner-remindme"
+Hidden=true
+Name=RemindMe Timer
+Terminal=false
+Type=Application

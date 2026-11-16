@@ -1,0 +1,25 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Bahadir Demircioglu"
+            }
+        ],
+        "BugReportUrl": "https://github.com/bahadirdemircioglu/today/issues",
+        "Category": "Online Services",
+        "Description": "Your Todoist tasks on the Plasma desktop and panel: Today, Upcoming, Inbox, projects, labels and filters (unofficial)",
+        "Description[tr]": "Todoist görevleriniz Plasma masaüstü ve panelinde: Bugün, Yaklaşan, Gelen Kutusu, projeler, etiketler ve filtreler (resmi değil)",
+        "FormFactors": [
+            "desktop",
+            "panel"
+        ],
+        "Icon": "view-calendar-tasks",
+        "Id": "io.github.bahadirdemircioglu.todoistplasma",
+        "License": "GPL-3.0-or-later",
+        "Name": "Todoist for Plasma",
+        "Version": "2.4.2",
+        "Website": "https://github.com/bahadirdemircioglu/today"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,9 @@
+[color]
+gradient = 1
+gradient_count = 6
+gradient_color_1 = '#5e81ac'  # Nord10 (Deep Frost Blue)
+gradient_color_2 = '#81a1c1'  # Nord9  (Ice Blue)
+gradient_color_3 = '#88c0d0'  # Nord8  (Bright Frost Blue)
+gradient_color_4 = '#8fbcbb'  # Nord7  (Polar Teal)
+gradient_color_5 = '#a3be8c'  # Nord14 (Aurora Green)
+gradient_color_6 = '#ebcb8b'  # Nord13 (Aurora Yellow)

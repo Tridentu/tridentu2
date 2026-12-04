@@ -1,0 +1,19 @@
+// 1. Enable Parallel Mirror Downloads (Massive Speedup)
+Acquire::Languages "none";
+Acquire::Queue-Mode "access";
+Acquire::http::Pipeline-Depth "5";
+
+// 2. Force Explicit 64-bit Constraints (Prevents 32-bit Multiarch Bloat)
+APT::Architecture "amd64";
+APT::Architectures { "amd64"; };
+
+// 3. Clear Post-Install Waste Automatically
+// (Keeps your LFS image footprint pristine)
+APT::Keep-Downloaded-Packages "false";
+DPkg::Post-Invoke { "apt-get clean || true"; };
+
+// 4. Visual Progress and Behavioral Enhancements
+APT::Color "true";
+Binary::apt::APT::Color "true";
+APT::Get::Show-Upgraded "true";
+APT::Get::List-Cleanup "true";

@@ -1,0 +1,5 @@
+// Keep files that match your running packages, drop everything else
+APT::Clean-Installed "on";
+
+// Suppress unneeded local asset indexing footprints
+Binary::apt::APT::Keep-Downloaded-Packages "false";

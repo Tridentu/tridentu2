@@ -1,0 +1,9 @@
+NAME="Tridentu 2"
+VERSION="1.5"
+ID=tridentu2
+PRETTY_NAME="Tridentu 2 (1.5, K)"
+VERSION_CODENAME="Alpha 7"
+HOME_URL="https://tridentu.github.io"
+BUG_REPORT_URL="https://github.com/Tridentu/tridentu2/issues"
+IMAGE_VERSION="1.5"
+LOGO="distributor-logo-tridentu"

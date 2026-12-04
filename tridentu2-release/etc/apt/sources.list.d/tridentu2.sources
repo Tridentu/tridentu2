@@ -1,0 +1,7 @@
+# Modernized from /etc/apt/sources.list
+Types: deb
+URIs: https://tridentu.github.io/ishimura/
+Suites: stable
+Components: core-kernel core-userspace core-userspace-env core-userspace-base core-userspace-backup-gui core-userspace-plasma-gui alt-kernel core-kernel-drivers
+Signed-By: /usr/share/keyrings/tridentu2-archive.asc
+Trusted: yes

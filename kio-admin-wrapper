@@ -1,0 +1,4 @@
+#!/bin/sh
+export QT_PLUGIN_PATH="/lib/plugins:/usr/lib/plugins:/opt/qt6/lib/plugins"
+export XDG_DATA_DIRS="/usr/local/share:/usr/share"
+exec /usr/libexec/kio-admin-helper "$@"

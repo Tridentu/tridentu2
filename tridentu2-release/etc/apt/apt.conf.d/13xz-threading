@@ -1,0 +1,2 @@
+// Use all available CPU cores for internal decompression tasks
+XZ::Options "-T0";

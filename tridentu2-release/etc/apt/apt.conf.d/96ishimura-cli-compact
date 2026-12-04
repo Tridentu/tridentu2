@@ -1,0 +1,7 @@
+// Clean up the terminal prompt view
+APT::Get::List-Variants "true";
+APT::Get::Show-Upgraded "true";
+
+// Condense list text so it groups neatly inside small console terminal screens
+APT::Get::Show-Versions "true";
+Binary::apt::APT::Get::Show-Versions "true";

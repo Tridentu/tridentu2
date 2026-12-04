@@ -1,0 +1,4 @@
+// Trigger DKMS auto-compilation whenever apt updates or installs a kernel image
+DPkg::Post-Invoke {
+    "if [ -x /usr/sbin/dkms ]; then dkms autoinstall; fi";
+};

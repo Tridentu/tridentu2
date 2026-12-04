@@ -1,0 +1,12 @@
+Acquire::AppStream::Data "true";
+# Native AppStream integration for APT
+Acquire::IndexTargets::deb::AppStream {
+    MetaKey "$(COMPONENT)/source/Components-$(ARCHITECTURE).xml";
+    ShortDescription "Components-$(ARCHITECTURE)";
+    Description "$(RELEASE)/$(COMPONENT) $(ARCHITECTURE) AppStream Metadata";
+
+    Optional "true";
+    KeepCompressed "true";
+    FileExtension "gz";
+    Identifier "AppStream";
+};

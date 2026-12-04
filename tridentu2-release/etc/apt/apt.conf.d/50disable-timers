@@ -1,0 +1,2 @@
+// Suppress automated service activation hooks during package deployment
+DPkg::Post-Invoke { "systemctl disable --now apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true"; };

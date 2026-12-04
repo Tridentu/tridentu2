@@ -1,0 +1,10 @@
+// Force the modern column output formatting
+Binary::apt::APT::Cmd::Columns "true";
+
+// Enable strict color rendering grids
+Binary::apt::APT::Color "true";
+APT::Color "true";
+
+// Use the updated Unicode block progress bar
+Dpkg::Progress-Fancy "true";
+Dpkg::Progress "true";

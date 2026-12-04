@@ -1,0 +1,2 @@
+// Abort early if the target file extraction area is critically low
+APT::Get::Check-Space "true";

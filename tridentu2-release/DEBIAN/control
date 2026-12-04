@@ -1,0 +1,8 @@
+Package: tridentu2-release
+Version: 1.5.0-1
+Section: base
+Priority: required
+Architecture: all
+Essential: yes
+Maintainer: Tridentu Group <tridentugroup@gmail.com>
+Description: Base release files and APT repository configuration for Tridentu 2 1.5+

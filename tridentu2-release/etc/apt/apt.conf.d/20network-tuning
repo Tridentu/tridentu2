@@ -1,0 +1,6 @@
+// Force automatic download retries on failed network streams
+Acquire::Retries "5";
+
+// (Optional) Enforce a strict download speed ceiling (e.g., 5000Kb/sec)
+// Clear or modify this value depending on your environment needs
+Acquire::http::Dl-Limit "5000";

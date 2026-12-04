@@ -1,0 +1,6 @@
+// Keep local metadata files compressed on disk using xz
+Acquire::GzipIndexes "true";
+APT::Compress "xz";
+
+// Force APT to request the .xz extension first during 'apt update'
+Acquire::IndexTargets::deb::Packages::MetadataInRelease "Packages.xz";

@@ -1,0 +1,8 @@
+// Force dpkg to bypass interactive menu triggers
+DPkg::Options {
+   "--force-confdef";
+   "--force-confold";
+};
+
+// Disable interactive package notification banners
+APT::Get::Show-User-Simulation-Note "false";

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Triggers DKMS automatically.
+exec dkms autoinstall --kernelver "$1"

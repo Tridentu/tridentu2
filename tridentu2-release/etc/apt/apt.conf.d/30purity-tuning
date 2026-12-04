@@ -1,0 +1,2 @@
+Acquire::Get-InRelease "false";
+Acquire::PDiffs "false";

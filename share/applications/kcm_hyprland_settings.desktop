@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+NoDisplay=true
+X-KDE-AliasFor=systemsettings
+Exec=hyprmod
+Icon=io.github.bluemancz.hyprmod
+Name=Hyprland Settings
+X-KDE-System-Settings-Parent-Category=windowmanagement
+X-KDE-ServiceTypes=SystemSettingsExternalApp

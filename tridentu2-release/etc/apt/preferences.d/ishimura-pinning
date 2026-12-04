@@ -1,0 +1,8 @@
+# Pin target to prevent upstream package overwrites
+Package: *
+Pin: release o=Ishimura
+Pin-Priority: 1000
+
+Package: *
+Pin: release o=Debian
+Pin-Priority: 500

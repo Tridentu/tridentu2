@@ -1,0 +1,6 @@
+// Keep a historical transaction ledger inside your log partitions
+Log::Default "true";
+Log::Terminal "true";
+
+// Suppress excessive diagnostic chatter while preserving major status changes
+APT::Quiet "1";

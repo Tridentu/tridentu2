@@ -1,0 +1,11 @@
+// Use bold, stylized ANSI colors for titles and progress bars
+Dpkg::Progress-Fancy "true";
+Dpkg::Progress "true";
+
+// Layout and formatting clarity
+APT::Get::Assume-Yes "false";
+APT::Get::Show-Versions "true";
+APT::Get::Suggested-By-Default "false";
+
+// Grouping package alterations cleanly in the terminal terminal view
+APT::Get::Show-User-Simulation-Note "false";
